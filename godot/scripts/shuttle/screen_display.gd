@@ -8,7 +8,8 @@ extends Node3D
 ## the text is demonstrably live, not static.
 ##
 ## screen_kind: "nav" (flight deck: orbit + velocity), "systems"
-## (shuttle systems + clock), or "comms" (radio / messages).
+## (shuttle systems + clock), "comms" (radio / messages), or "roster"
+## (M4 middeck crew roster board: crew names plus the clock).
 
 @export var screen_kind: String = "nav"
 
@@ -22,9 +23,16 @@ func _ready() -> void:
 		# Integration fix: long unbroken lines spilled across neighbouring
 		# screens. Wrap at ~0.6 m so each screen keeps its own text, and
 		# shrink so 3 lines fit the screen height.
-		_label.width = 170.0
-		_label.pixel_size = 0.0020
-		_label.font_size = 38
+		if screen_kind == "roster":
+			# M4 roster board: smaller text so the header, six crew
+			# lines and the clock all fit its 0.48 m face.
+			_label.width = 300.0
+			_label.pixel_size = 0.0013
+			_label.font_size = 30
+		else:
+			_label.width = 170.0
+			_label.pixel_size = 0.0020
+			_label.font_size = 38
 		# Centre the text block on the screen mesh: the default top
 		# alignment put the third line below the screen face.
 		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -70,6 +78,10 @@ func _update_text() -> void:
 	var sys := _systems()
 	var clock := _clock_text()
 	match screen_kind:
+		"roster":
+			# M4: crew roster. Names are the fictional crew from
+			# data/npcs.json; roles match their entries there.
+			_label.text = "CREW ROSTER\nREYES - CMD\nOKAFOR - SCI\nPARK - ENG\nNOVAK - PILOT\nHADDAD - LOG\nCHEN - NEW\n%s" % clock
 		"systems":
 			# U19: all four systems, plus the clock.
 			_label.text = "SYSTEMS\nPWR %s  LGT %s\nCOMMS %s  LIFE %s\n%s" % [

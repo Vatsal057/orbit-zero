@@ -2131,8 +2131,223 @@ func _run() -> void:
 			orient_ok = not orient_text.contains("Pitch 0 ") and not orient_text.contains("Pitch -0 ")
 	_check("m3_orientation_pitch", orient_ok, "orientation='%s'" % orient_text)
 
+	# ---- M4: shuttle interior detail. No existing check above is
+	# touched; these only add coverage for the M4 detail pass.
+	var m4_n: int = 0
+	for node in get_nodes_in_group("m4_detail"):
+		m4_n += 1
+	_check("m4_detail_nodes_present", m4_n >= 90, "m4 detail nodes=%d" % m4_n)
+	var shuttle_m4: Node = _main.find_child("ShuttleInterior", true, false)
+	var m4_want: Array = ["M4HeadsetBand", "M4ManualPouch", "M4PhotoPic0", "M4PhotoPic1",
+		"M4BunkBook", "M4JacketTorso", "M4RosterScreen", "M4BreakerPanel",
+		"M4GalleyMugA", "M4Thermos", "M4Duffel", "M4LaptopBase",
+		"M4LifeSupportPanel", "M4EvaBoard", "M4BootL", "M4O2Panel",
+		"M4BayDrum", "M4BayManifest", "M4BayCableCoil"]
+	var m4_comp_ok: bool = shuttle_m4 != null
+	for wname in m4_want:
+		if shuttle_m4 == null or shuttle_m4.find_child(wname, true, false) == null:
+			m4_comp_ok = false
+	_check("m4_detail_every_compartment", m4_comp_ok, "a named M4 detail node is missing")
+	# Roster board: live screen text via screen_display, roster kind.
+	var m4_roster_ok: bool = false
+	var roster_node: Node = null
+	if shuttle_m4 != null:
+		roster_node = shuttle_m4.find_child("M4RosterScreen", true, false)
+	if roster_node != null and str(roster_node.get("screen_kind")) == "roster":
+		var roster_label: Label3D = roster_node.get_node_or_null("Label3D") as Label3D
+		if roster_label != null:
+			m4_roster_ok = roster_label.text.contains("CREW ROSTER") and roster_label.text.contains("REYES") and roster_label.text.contains("CHEN")
+	_check("m4_roster_screen_live", m4_roster_ok, "roster label missing or stale")
+	# Life-support switch: a real switch that flips GameState and back.
+	var m4_switch_ok: bool = false
+	var m4_switch_node: Node = null
+	for node in get_nodes_in_group("switch"):
+		if node.has_method("system_name") and str(node.call("system_name")) == "life_support":
+			m4_switch_node = node
+			break
+	if m4_switch_node != null and gs != null:
+		var before_ls: bool = bool(gs.call("get_system", "life_support"))
+		m4_switch_node.call("toggle")
+		var after_ls: bool = bool(gs.call("get_system", "life_support"))
+		m4_switch_node.call("toggle")
+		var restored_ls: bool = bool(gs.call("get_system", "life_support"))
+		m4_switch_ok = after_ls != before_ls and restored_ls == before_ls
+	_check("m4_life_support_switch", m4_switch_ok, "life_support switch did not flip and restore GameState")
+	# New physics objects: present, rigid, with mass; logbook held.
+	var m4_ids: Array = ["logbook", "kit_bag", "spare_headset", "print_pack"]
+	var m4_found: Dictionary = {}
+	var m4_obj_ok: bool = true
+	var m4_logbook: RigidBody3D = null
+	for node in get_nodes_in_group("physics_object"):
+		var body: RigidBody3D = node as RigidBody3D
+		if body == null:
+			continue
+		var oid: String = str(body.get("object_id"))
+		if m4_ids.has(oid):
+			m4_found[oid] = true
+			if body.mass <= 0.0:
+				m4_obj_ok = false
+			if oid == "logbook":
+				m4_logbook = body
+	if m4_found.size() != m4_ids.size():
+		m4_obj_ok = false
+	_check("m4_physics_objects_present", m4_obj_ok, "found=%s" % str(m4_found.keys()))
+	var m4_grab_ok: bool = false
+	var m4_cycle_ok: bool = false
+	if m4_logbook != null:
+		if bool(_grab.call("is_holding")):
+			_grab.call("release", false)
+		await _frames(2, true)
+		m4_logbook.global_position = Vector3(0.0, 0.2, -1.2)
+		m4_logbook.linear_velocity = Vector3.ZERO
+		m4_logbook.angular_velocity = Vector3.ZERO
+		m4_logbook.freeze = false
+		m4_logbook.sleeping = false
+		m4_logbook.visible = true
+		if m4_logbook.has_method("set_state"):
+			m4_logbook.call("set_state", "loose")
+		_reset_player(Vector3(0.0, 0.2, 0.0))
+		_grab.call("_grab", m4_logbook)
+		m4_grab_ok = bool(_grab.call("is_holding")) and _grab.call("get_held_object") == m4_logbook
+		_grab.call("release", false)
+		await _frames(2, true)
+		m4_grab_ok = m4_grab_ok and str(m4_logbook.get("state")) == "loose"
+		var mount_m4: Node3D = null
+		for node in get_nodes_in_group("secure_mount"):
+			mount_m4 = node as Node3D
+			break
+		if mount_m4 != null:
+			m4_logbook.call("on_secured", mount_m4)
+			var secured_ok_m4: bool = str(m4_logbook.get("state")) == "secured" and m4_logbook.freeze
+			m4_logbook.call("on_stored")
+			var stored_ok_m4: bool = str(m4_logbook.get("state")) == "stored" and not m4_logbook.visible
+			m4_logbook.call("on_retrieved")
+			m4_cycle_ok = secured_ok_m4 and stored_ok_m4 and str(m4_logbook.get("state")) == "loose" and m4_logbook.visible
+			m4_logbook.global_position = Vector3(-1.55, 0.95, 2.3)
+			m4_logbook.linear_velocity = Vector3.ZERO
+			m4_logbook.angular_velocity = Vector3.ZERO
+			m4_logbook.freeze = false
+	_check("m4_logbook_grabbable", m4_grab_ok, "logbook could not be held and released")
+	_check("m4_logbook_secure_store_cycle", m4_cycle_ok, "logbook secure/store/retrieve cycle failed")
+	# Clearance: no M4 mesh/label AABB touches a handrail segment,
+	# enters the central airlock transit box, or contains a spawn.
+	var m4_clear_ok: bool = true
+	var m4_clear_detail: String = ""
+	var m4_mouth_ok: bool = true
+	var mouth_box := AABB(Vector3(2.0, -0.6, 0.55), Vector3(1.4, 1.2, 0.9))
+	if shuttle_m4 != null:
+		var m4_geoms: Array = shuttle_m4.find_children("*", "GeometryInstance3D", true, false)
+		for node in m4_geoms:
+			if not node.is_in_group("m4_detail"):
+				continue
+			var aabb_m4: AABB = _m4_world_aabb(node as GeometryInstance3D)
+			for rail in get_nodes_in_group("handrail"):
+				if _m4_seg_aabb_distance(rail as Node3D, aabb_m4) < 0.05:
+					m4_clear_ok = false
+					m4_clear_detail = "%s too close to a handrail" % str((node as Node).name)
+			if aabb_m4.intersects(mouth_box):
+				m4_mouth_ok = false
+	_check("m4_clear_of_handrails", m4_clear_ok, m4_clear_detail)
+	_check("m4_clear_of_airlock_mouth", m4_mouth_ok, "an M4 detail AABB enters the airlock transit box")
+	var m4_spawn_ok: bool = true
+	var spawn_file: FileAccess = FileAccess.open("res://data/physics_objects.json", FileAccess.READ)
+	if spawn_file != null:
+		var parsed_spawns: Variant = JSON.parse_string(spawn_file.get_as_text())
+		spawn_file.close()
+		if parsed_spawns is Array and shuttle_m4 != null:
+			for entry in (parsed_spawns as Array):
+				if not (entry is Dictionary):
+					continue
+				var sp: Array = entry.get("spawn_pos", [])
+				if sp.size() < 3:
+					continue
+				var point := Vector3(float(sp[0]), float(sp[1]), float(sp[2]))
+				for node in shuttle_m4.find_children("*", "GeometryInstance3D", true, false):
+					if not node.is_in_group("m4_detail"):
+						continue
+					if _m4_world_aabb(node as GeometryInstance3D).grow(0.05).has_point(point):
+						m4_spawn_ok = false
+	_check("m4_clear_of_object_spawns", m4_spawn_ok, "an M4 detail AABB contains a physics spawn point")
+	# Protruding stowage carries real colliders.
+	var m4_col_ok: bool = false
+	if shuttle_m4 != null:
+		m4_col_ok = shuttle_m4.find_child("M4DuffelCollider", true, false) is StaticBody3D and shuttle_m4.find_child("M4LockerTopCollider", true, false) is StaticBody3D and shuttle_m4.find_child("M4BootsCollider", true, false) is StaticBody3D
+	_check("m4_dressing_colliders", m4_col_ok, "a locker-top/boot collider is missing")
+	# M3 movement tuning is untouched by M4.
+	_check("m4_movement_tuning_unchanged", float(_player.get("thrust_accel")) == 6.0 and float(_player.get("brake_strength")) == 8.0 and float(_player.get("auto_brake_strength")) == 3.0 and float(_player.get("push_off_grace_seconds")) == 2.0 and float(_player.get("handrail_pull_accel")) == 4.0 and float(_player.get("handrail_max_speed")) == 2.5 and float(_player.get("max_speed")) == 6.0 and float(_player.get("push_off_impulse")) == 3.0, "an M3 tuning value moved")
+	# Bay detail is in the bay; the laptop follows the table layout.
+	var m4_bay_ok: bool = false
+	var m4_laptop_ok: bool = false
+	if shuttle_m4 != null:
+		var drum_m4: Node = shuttle_m4.find_child("M4BayDrum", true, false)
+		var coil_m4: Node = shuttle_m4.find_child("M4BayCableCoil", true, false)
+		m4_bay_ok = drum_m4 is Node3D and coil_m4 is Node3D and (drum_m4 as Node3D).global_position.y < -1.9 and (coil_m4 as Node3D).global_position.y < -1.9
+		var laptop_m4: Node = shuttle_m4.find_child("M4LaptopBase", true, false)
+		var table_node: Node = shuttle_m4.find_child("TableTop", true, false)
+		m4_laptop_ok = laptop_m4 != null and table_node != null and laptop_m4.get_parent() == table_node
+	_check("m4_payload_bay_detail", m4_bay_ok, "bay drum/coil missing or not in the bay")
+	_check("m4_laptop_follows_table", m4_laptop_ok, "laptop is not a child of TableTop")
+
 	print("[HARNESS] RESULT %d passed, %d failed" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
+
+
+func _m4_world_aabb(geom: GeometryInstance3D) -> AABB:
+	# World-space AABB from the mesh's local bounds, transformed
+	# corner by corner (Godot 4.7 GDScript has no Transform3D.xform
+	# for AABB, and get_aabb() returns local bounds). Label3D
+	# reports an empty AABB, so labels get a conservative 0.3 m
+	# cube around their anchor instead of being skipped.
+	if geom is MeshInstance3D:
+		var mi := geom as MeshInstance3D
+		if mi.mesh != null:
+			var local_aabb: AABB = mi.mesh.get_aabb()
+			var mn: Vector3 = local_aabb.position
+			var mx: Vector3 = local_aabb.position + local_aabb.size
+			var lo := Vector3(1000000.0, 1000000.0, 1000000.0)
+			var hi := Vector3(-1000000.0, -1000000.0, -1000000.0)
+			for cx in [mn.x, mx.x]:
+				for cy in [mn.y, mx.y]:
+					for cz in [mn.z, mx.z]:
+						var w: Vector3 = mi.global_transform * Vector3(cx, cy, cz)
+						lo = lo.min(w)
+						hi = hi.max(w)
+			return AABB(lo, hi - lo)
+	if geom is Label3D:
+		var c: Vector3 = geom.global_position
+		return AABB(c - Vector3(0.15, 0.15, 0.15), Vector3(0.3, 0.3, 0.3))
+	return geom.get_aabb()
+
+
+func _m4_point_aabb_distance(p: Vector3, box: AABB) -> float:
+	var cx: float = clampf(p.x, box.position.x, box.position.x + box.size.x)
+	var cy: float = clampf(p.y, box.position.y, box.position.y + box.size.y)
+	var cz: float = clampf(p.z, box.position.z, box.position.z + box.size.z)
+	return p.distance_to(Vector3(cx, cy, cz))
+
+
+func _m4_seg_aabb_distance(rail_area: Node3D, box: AABB) -> float:
+	# Rail segment from the Area3D shape: scene rails carry a box
+	# shape running along Z; the spawner handrail carries a cylinder
+	# shape running along X. Sample the segment, not just its centre,
+	# so a long rail is checked along its whole length.
+	var centre: Vector3 = rail_area.global_position
+	var axis := Vector3(0, 0, 1)
+	var half: float = 1.0
+	var shape_node: CollisionShape3D = rail_area.get_node_or_null("Shape") as CollisionShape3D
+	if shape_node == null:
+		shape_node = rail_area.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if shape_node != null and shape_node.shape is BoxShape3D:
+		half = (shape_node.shape as BoxShape3D).size.z * 0.5
+	elif shape_node != null and shape_node.shape is CylinderShape3D:
+		axis = Vector3(1, 0, 0)
+		half = (shape_node.shape as CylinderShape3D).height * 0.5
+	var best: float = 1000000.0
+	for i in range(17):
+		var t: float = float(i) / 16.0
+		var p: Vector3 = centre + axis * (2.0 * t - 1.0) * half
+		best = minf(best, _m4_point_aabb_distance(p, box))
+	return best
 
 
 func _loose_object_in_front() -> RigidBody3D:

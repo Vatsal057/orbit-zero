@@ -539,3 +539,165 @@ as noted.
   GPU can judge the Forward+ look and frame rate.
 - GAP_AUDIT.md headline counts remain unreconciled (see
   above); M3 did not recount them.
+
+## M4 — Shuttle interior detail (7 Dec 2026)
+
+Scope (from the milestone brief): make the shuttle feel lived
+in — storage, food/drink, laptop/tablet and readable screens,
+photos/personal area, clothing/kit, switches and panels that
+read, purposeful clutter — across the flight deck, middeck,
+airlock, and payload bay as far as reachable. Everything added
+is interactable or set dressing flush to existing colliders.
+No new missions or locations. No M5–M8 work. No external
+downloads. The first-person viewmodel arms were not rebuilt.
+Multiplayer and VR stay excluded. Fictional names only. The
+Bandai mocap attribution / CC BY-NC 4.0 record
+(`godot/tools/mocap_sources/MANIFEST.md`) is untouched, and no
+mocap file was touched.
+
+### What changed (files)
+
+- `godot/scripts/world/art_detail.gd` — all M4 shuttle detail,
+  in the M1 runtime pattern (visual-only `M4_*` children in a
+  new `m4_detail` group, 161 nodes; no existing node moved, no
+  collider moved). Flight deck: wall headset with band, cups
+  and mic boom; flight-manual pouch with flap, straps and a
+  legible label; console-pedestal pouch with pen, datapad and
+  a live-looking screen bar; overhead checklist card with
+  rules; seat side pouches, a kneeboard on the right seat, and
+  floor foot straps; a status strip on each console-top front
+  edge, clear of the M1 button rows. Middeck: two photo prints
+  inside the existing photo frames (horizon band + sun + a
+  caption each: "FIRST FLIGHT", "STATION RING"), bunk kit (a
+  book on the top bunk, sweater with strap, earbuds case,
+  water pouch clipped to the bunk frame, a blanket roll and
+  paperback on the lower bunk), a towel on a wall hook, a
+  hanging jacket with sleeves/collar/pocket/stripe on the
+  back wall, a laundry bag, locker name tapes ("PERSONAL
+  KIT", "EVA KIT"), duffel + mat roll + spare blanket on the
+  locker tops with real colliders, a breaker panel with two
+  rows of toggles, status dots and a "BUS A - BUS B" label,
+  galley mugs on the shelf tops, drink pouches clipped to the
+  shelf edge with straws, a thermos, an open laptop that is a
+  child of TableTop so it follows the cabin layout cycle
+  (screen with three status bars), and a ceiling cargo net
+  with three stowed pouches. Airlock: EVA checklist board
+  with a legible label and grease pencil, gloves on a shelf
+  beside the suit locker, a tether coil on the locker door,
+  boots with toes/cuffs and a real collider, and an O2 panel
+  with gauge, status dot, hose coil and label. Payload bay
+  (visual only; unreachable by movement): bench tools and
+  parts tray, a work lamp, a "POTABLE WATER" drum with bands,
+  a cable coil with tail, a strapped crate, a bay manifest
+  board, and a hanging work lamp with cable. A new working
+  switch: the life_support switch, under the flight-deck
+  switch panel on the same wall, using the existing
+  `switch_panel.gd` script, the "switch" group, and the
+  `life_support` system metadata, so the main interact
+  dispatch finds it like the other three switches. A first
+  version put this switch on the airlock front wall at
+  z -0.09, where the right wall hides it from every cabin
+  sightline and no aim ray can reach it; the screenshot
+  review caught this and the switch was moved to the cabin
+  face of the right wall before push (see Evidence).
+- `godot/scripts/shuttle/screen_display.gd` — a new "roster"
+  screen kind for the middeck roster board: crew header, the
+  six fictional crew names/roles from `data/npcs.json`
+  (Reyes, Okafor, Park, Novak, Haddad, Chen), and the live
+  clock, at a smaller size so all eight lines fit the board.
+  The three existing kinds are unchanged.
+- `godot/data/physics_objects.json` — four new grabbable
+  physics objects (same generic `physics_object.gd` state
+  machine, so grab/secure/store all apply): Crew logbook
+  (tucked by the locker top), Kit bag (airlock floor corner),
+  Spare headset (flight-deck floor corner), Photo prints
+  (middeck back corner). All light/medium, recoverable, not
+  mission-critical, placed outside the thrust corridors, the
+  handrail lines, and the airlock transit path.
+- `godot/tests/harness.gd` — 14 new M4 checks (no existing
+  check deleted or weakened): detail node count, one named
+  node per compartment, roster text live, life-support switch
+  flips GameState and restores, new physics objects present,
+  logbook grab/release, logbook secure/store/retrieve cycle,
+  clearance from handrail segments, clearance from the
+  airlock transit box, clearance from every physics spawn
+  point, dressing colliders present, M3 tuning unchanged,
+  bay detail in the bay, laptop parented to TableTop. The
+  clearance checks use world-space AABBs computed corner by
+  corner from each mesh (Godot 4.7 GDScript has no
+  Transform3D AABB transform, and `get_transformed_aabb`
+  does not exist — the first M4 harness run called it, errored
+  on every node, and passed three clearance checks vacuously
+  at 200/0; the helper was fixed, the checks then failed
+  honestly twice, and the offending props were moved: the
+  ceiling-net rails outboard, the net straps/pouches down,
+  the locker tapes down the doors, and the bunk book onto
+  the bunk).
+- `godot/tools/render_shots.gd` — seven new M4 shots in
+  `verification/`: flight deck, middeck, airlock, personal
+  (photo prints), payload bay, roster straight-on, and the
+  life-support switch with its prompt.
+- `godot/MILESTONES.md` — this record. `GAP_AUDIT.md` was
+  left untouched: no recount was performed for M4, and the
+  open discrepancy (167 status cells counted mechanically vs
+  the 136-row headline) stays recorded as unresolved;
+  neither count is quoted here as definitive.
+
+### Evidence (all run by the M4 agent, 7 Dec 2026)
+
+- Headless import: exit 0, 0 script/parse errors
+  (`Godot_v4.7.2-stable_linux.x86_64 --headless --import`).
+- Harness: **200 passed, 0 failed** (186 before M4 + 14 new,
+  listed above), 0 script errors in the final run. The
+  `m4_detail_nodes_present` check uses a >= 90 threshold; the
+  measured count in a separate probe was 161 `m4_detail`
+  nodes (M1 count 254, unchanged in kind).
+- Screenshots: `tools/render_shots.gd` re-run under Xvfb /
+  OpenGL3 twice, all 23 shots err=0 each time (8 in
+  `verification/`, 8 in `council/fixC/`, 7 new M4 shots),
+  and the M4 agent viewed all seven M4 shots itself. The
+  roster board reads fully at 1.5 m ("CREW ROSTER", all six
+  crew lines, live clock). The EVA checklist board reads
+  ("EVA CHECK / O2 - TETHER / HATCH - SUIT"). The switch
+  shot shows the "LIFE SUPPORT" label and lever with the HUD
+  prompt "T: toggle switch", proving the aim dispatch reaches
+  the moved switch in real play. The middeck shot shows the
+  table laptop, bunks, shelves and ceiling net. The bay shot
+  is dominated by the pre-existing robotic arm; the manifest
+  board and cable coil are visible behind it.
+- Linux export: rebuilt with the existing preset and
+  smoke-launched under Xvfb. Binary 73,519,416 bytes,
+  `orbit-zero.pck` 2,809,188 bytes (7 Dec 2026). The export
+  ran 60 seconds under Xvfb without crashing (stopped by
+  timeout; ALSA audio warnings only, dummy audio driver,
+  no GPU on the VM); it was not played through, and
+  macOS/Windows presets remain untested and unbuildable
+  here.
+
+### Remaining limits (seen in the M4 agent's own screenshot check)
+
+- Still toy-like overall: primitive-based geometry, flat
+  seat backs with tan patches, the perforated dark floor
+  texture, and boxy modules. Nothing here is judged
+  realistic; only Vatsal on his Mac with a real GPU can
+  judge the Forward+ look and frame rate.
+- The photo prints are abstract colour blocks (horizon band
+  + sun + caption), not photographic images; the captions
+  are legible only at close range. The roster board and EVA
+  board carry the readable text; the prints carry the
+  personal-area suggestion only.
+- The ceiling-net pouches read as stowed boxes; their straps
+  are thin at distance. The payload-bay drum label and
+  manifest text are legible only at close range, and the bay
+  itself is still unreachable by movement (solid floor
+  collider, visual-only hatch) — M4 added bay dressing
+  only, as briefed.
+- The first-person viewmodel arms are still capsules, there
+  is still no walk cycle, the face is still a hint, and
+  touch/gamepad/frame-rate feel cannot be verified on this
+  VM (carried from the M2/M3 records).
+- The life-support switch lever reads as a plain light slab;
+  it toggles visibly via the systems screen and the switch
+  state, not via a detailed lever mechanism.
+- GAP_AUDIT.md headline counts remain unreconciled (see
+  above); M4 did not recount them.

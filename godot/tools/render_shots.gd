@@ -34,6 +34,18 @@ const SHOTS: Array = [
 	["06_eva_suit.png", Vector3(-154.5, 62.5, -343.5), Vector3(-157.8, 60.6, -348.8)],
 ]
 
+# M4 shots, into ../verification/: flight deck detail, middeck
+# personal area, airlock, photo prints, and the payload bay.
+const M4_SHOTS: Array = [
+	["m4_01_flight_deck.png", Vector3(0.9, 0.6, -0.6), Vector3(-0.9, 0.0, -3.4)],
+	["m4_02_middeck.png", Vector3(1.3, 0.7, -0.2), Vector3(-1.9, 0.3, 2.2)],
+	["m4_03_airlock.png", Vector3(2.45, 0.3, 1.75), Vector3(3.5, 0.1, 0.4)],
+	["m4_04_personal.png", Vector3(0.2, 0.5, -0.4), Vector3(-2.1, 0.35, -1.3)],
+	["m4_05_bay.png", Vector3(0.0, -1.9, 1.3), Vector3(0.9, -2.5, -0.8)],
+	["m4_06_roster.png", Vector3(-0.75, 0.65, 1.35), Vector3(-0.75, 0.65, 2.90)],
+	["m4_07_switch.png", Vector3(0.9, -0.45, -1.2), Vector3(2.11, -0.45, -1.2)],
+]
+
 # Cycle 3 genuine-viewpoint shots, into ../council/fixC/. Crew is
 # restored to markers and unstaged for these; positions are relative
 # to the live station/worksite bases (see _run_fixc_shots).
@@ -222,6 +234,20 @@ func _run() -> void:
 		var path: String = verify_dir + "/" + file_name
 		var err: Error = image.save_png(path)
 		print("[SHOTS] %s -> %s (err=%d, %dx%d)" % [file_name, path, err, image.get_width(), image.get_height()])
+	# M4 shots: same teleport-and-look pattern as the main shots.
+	for shot in M4_SHOTS:
+		var m4_name: String = str(shot[0])
+		_player.global_position = shot[1]
+		_player.velocity = Vector3.ZERO
+		_player.rotation = Vector3.ZERO
+		if _player.get("camera") != null:
+			(_player.get("camera") as Camera3D).rotation = Vector3.ZERO
+		_player.look_at(shot[2], Vector3.UP)
+		await _frames(20)
+		var m4_image: Image = root.get_texture().get_image()
+		var m4_path: String = verify_dir + "/" + m4_name
+		var m4_err: Error = m4_image.save_png(m4_path)
+		print("[SHOTS] %s -> %s (err=%d, %dx%d)" % [m4_name, m4_path, m4_err, m4_image.get_width(), m4_image.get_height()])
 	# 07: mocap mid-pose. A standalone suit rig (no NPC schedule logic
 	# to fight the pose) playing the baked wave clip, frozen mid-gesture
 	# on the social deck, facing the camera.
