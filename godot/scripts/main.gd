@@ -24,6 +24,7 @@ const NpcScene: PackedScene = preload("res://scenes/npc/npc.tscn")
 const SuitRigScene: PackedScene = preload("res://scenes/npc/suit_rig.tscn")
 const ArmScene: PackedScene = preload("res://scenes/robotic_arm.tscn")
 const ArtDetailScript: GDScript = preload("res://scripts/world/art_detail.gd")
+const PassageScript: GDScript = preload("res://scripts/world/station_passage.gd")
 
 const SPAWN_POS: Vector3 = Vector3(0.0, 0.2, -0.5)
 const AIRLOCK_POS: Vector3 = Vector3(3.0, 0.0, 1.0)
@@ -74,6 +75,9 @@ var _external_suit: Node = null
 var _eva_worker: Node = null
 var _on_station: bool = false
 var _pre_transit_pos: Vector3 = Vector3.ZERO
+var _passage: Node = null
+var _was_in_passage: bool = false
+var _station_visited: bool = false
 var _route_cost: float = 0.0
 var _arm_active: bool = false
 var _arm_aim_timer: float = 0.0
@@ -113,6 +117,12 @@ func _ready() -> void:
 	# M1 art detail: visual-only layered geometry/materials, applied
 	# after every location is loaded, before NPCs are spawned.
 	ArtDetailScript.apply(self)
+	# M5: modelled transfer tunnel at the station (mouth hatch,
+	# bore, deck door). Built after art detail so the M1 hatch
+	# wheel exists to be reparented onto the deck door.
+	var station_node: Node = _world.get_loaded_location("meridian_station")
+	if station_node is Node3D:
+		_passage = PassageScript.build(station_node as Node3D)
 	_spawn_npcs()
 	_spawner = SpawnerScript.new()
 	_spawner.name = "ObjectSpawner"
@@ -397,6 +407,10 @@ func _reset_session_state() -> void:
 	_transit_to = Vector3.ZERO
 	_on_station = false
 	_pre_transit_pos = Vector3.ZERO
+	_was_in_passage = false
+	_station_visited = false
+	if _passage != null and _passage.has_method("reset_doors"):
+		_passage.call("reset_doors")
 	_arm_active = false
 	_arm_aim_timer = 0.0
 	_sunrise_t = 0.0
@@ -779,7 +793,7 @@ func _start_transit(to_pos: Vector3) -> void:
 	_transit_active = true
 	_player.velocity = Vector3.ZERO
 	_set_player_active(false)
-	_show_subtitle("Ship", "Moving through the hatch...")
+	_show_subtitle("Ship", "Docking transfer in progress...")
 
 
 func _update_transit(delta: float) -> void:
@@ -977,6 +991,7 @@ func _process(delta: float) -> void:
 	_check_objectives(delta)
 	_handle_edges(delta)
 	_update_docking(delta)
+	_update_passage_state()
 	_update_eva_frame(delta)
 	_update_external_suit()
 	_update_events(delta)
@@ -1164,9 +1179,16 @@ func _aim_prompt() -> String:
 		var facing: Node = _facing_npc()
 		if facing != null:
 			return "%s: talk to %s" % [interact_key, _npc_display_name(facing)]
-		# Hatch return (G5): near the deck hatch with no aim.
-		if _on_station and _hatch_near():
-			return "%s: return to the shuttle" % interact_key
+		# M5: near a hatch door with no aim, name the hatch key.
+		# The deck hatch opens the door; the return to the shuttle
+		# happens from the port, after floating back through the
+		# passage (see _handle_interact_press).
+		if _hatch_near():
+			return "%s: %s hatch" % [interact_key, "close" if _passage_door_open("deck") else "open"]
+		if _passage != null and _player.global_position.distance_to(_passage.call("mouth_door_center")) < 3.0:
+			if bool(_docked.get("meridian_station", false)) or _passage_door_open("mouth"):
+				return "%s: %s tunnel hatch" % [interact_key, "close" if _passage_door_open("mouth") else "open"]
+			return "Dock at the port to open the tunnel hatch"
 		# Robotic arm base (G13): T toggles the arm from near it.
 		if _arm != null and _player != null and _player.global_position.distance_to(_arm.global_position) < 2.5 and not _on_station:
 			return "%s: robotic arm" % interact_key
@@ -1185,6 +1207,16 @@ func _aim_prompt() -> String:
 		if _player != null and _player.get("_handrail") != null:
 			return "%s: hold handrail — %s / %s to slide along it" % [_bound_key("grab"), _bound_key("move_forward"), _bound_key("move_back")]
 		return ""
+	# M5: aiming at a hatch door names the hatch key.
+	var aimed_door: String = _passage_door_id_for(target)
+	if aimed_door != "":
+		return "%s: %s %s hatch" % [interact_key, "close" if _passage_door_open(aimed_door) else "open", "tunnel" if aimed_door == "mouth" else "deck"]
+	# M5: standing at a shut deck hatch, the hatch key wins over
+	# a talk prompt for a crew member in the aim line (matches
+	# the dispatch priority above).
+	var hatch_node_p: Node3D = _hatch_panel_node()
+	if hatch_node_p != null and not _passage_door_open("deck") and _player.global_position.distance_to(hatch_node_p.global_position) < 1.6:
+		return "%s: open hatch" % interact_key
 	# Held object near a mount: securing is what T's grab system does
 	# via the secure key (grab_system handles the press itself).
 	if _grab_system != null and bool(_grab_system.call("is_holding")):
@@ -1505,27 +1537,43 @@ func _handle_interact_press() -> void:
 	if _try_airlock_interact():
 		return
 	var target: Node3D = _aimed_node()
-	# G5: stepping back through the hatch. The hatch panel collider
-	# is Fix C's scene work; until it exists, proximity to the panel
-	# (or no aimed target near the deck entry) steps back too. An
-	# aimed NPC or board always wins over the hatch fallback.
+	# M5: hatch doors. An aimed door toggles. Near the deck hatch,
+	# T toggles the deck door (an aimed NPC or board still wins).
+	# Near the mouth with no aim, T toggles the tunnel hatch. The
+	# deck itself is reached by floating through the passage:
+	# there is no lerp from the port any more.
+	var door_id: String = _passage_door_id_for(target)
+	if door_id != "":
+		if _toggle_passage_door(door_id):
+			_show_subtitle("Ship", "Hatch opening." if _passage_door_open(door_id) else "Hatch closing.")
+		return
+	# M5: standing at the deck hatch with the door shut, T works
+	# the door even when a crew member is in the aim line in front
+	# of it (a talk would otherwise swallow the press and strand
+	# the player outside a closed hatch). Talking to that crew
+	# member needs one step back from the panel.
+	var hatch_node_m5: Node3D = _hatch_panel_node()
+	if hatch_node_m5 != null and not _passage_door_open("deck") and _player.global_position.distance_to(hatch_node_m5.global_position) < 1.6:
+		_toggle_passage_door("deck")
+		return
 	if _on_station:
 		var hatch_node: Node3D = _hatch_panel_node()
-		var hatch_aimed: bool = false
-		var probe: Node = target
-		while probe != null:
-			if probe.name == "HatchPanel":
-				hatch_aimed = true
-			probe = probe.get_parent()
-		if hatch_aimed:
-			_return_from_station()
-			return
 		if target != null and _find_npc_ancestor(target) == null and not (target.has_meta("board") or _has_ancestor_with_meta(target, "board")):
 			if hatch_node != null and _player.global_position.distance_to(hatch_node.global_position) < 3.0:
-				_return_from_station()
+				_toggle_passage_door("deck")
 				return
 		if target == null and hatch_node != null and _player.global_position.distance_to(hatch_node.global_position) < 3.0:
-			_return_from_station()
+			_toggle_passage_door("deck")
+			return
+	if target == null and _passage != null and _player.global_position.distance_to(_passage.call("mouth_door_center")) < 3.0:
+		_toggle_passage_door("mouth")
+		return
+	# M5 return transfer: after a station visit, T near the port
+	# (outside the passage, off the deck) takes the docking
+	# transfer back to the shuttle airlock.
+	if target == null and _station_visited and not _on_station and not _in_station_passage():
+		if _player.global_position.distance_to(_station_port_world_pos()) < 8.0:
+			_return_to_shuttle()
 			return
 	if target != null:
 		var fuel_node: Node = target
@@ -1534,12 +1582,6 @@ func _handle_interact_press() -> void:
 				_refuel()
 				return
 			fuel_node = fuel_node.get_parent()
-	if target == null and not _on_station and bool(_docked.get("meridian_station", false)):
-		if _player.global_position.distance_to(_station_port_world_pos()) < 8.0:
-			_pre_transit_pos = _player.global_position
-			_on_station = true
-			_start_transit(_station_deck_position())
-			return
 	# G3 proximity fallback: on EVA near the KESTREL-2 module, T works
 	# even when the aim ray misses the module (its collider is Fix C's
 	# scene work). Only when the module is the current objective.
@@ -1634,14 +1676,85 @@ func _handle_interact_press() -> void:
 		return
 
 
-func _return_from_station() -> void:
-	# G5: back through the hatch to the shuttle, at the pre-transit
-	# position (or the spawn point if the entry position was lost).
+func _return_to_shuttle() -> void:
+	# M5: the docking transfer back to the shuttle airlock, taken
+	# from near the station port after a visit. The hatch leg
+	# (deck <-> port) is flown through the passage; this hop
+	# covers only the 400 m travel gap between the two craft.
 	_on_station = false
-	var back_pos: Vector3 = _pre_transit_pos
-	if back_pos == Vector3.ZERO:
-		back_pos = SPAWN_POS
-	_start_transit(back_pos)
+	_station_visited = false
+	_start_transit(AIRLOCK_POS)
+
+
+func _in_station_passage() -> bool:
+	# M5: the player is inside the transfer-tunnel volume
+	# (station-local box around the bore), whatever _on_station
+	# says. The passage node owns the same test; fall back to the
+	# station live position so the check works even if the
+	# passage failed to build.
+	if _player == null:
+		return false
+	if _passage != null and _passage.has_method("is_in_passage"):
+		return bool(_passage.call("is_in_passage", _player.global_position))
+	var base: Vector3 = _station_live_position("meridian_station")
+	if base == Vector3.INF:
+		return false
+	var local: Vector3 = _player.global_position - base
+	return local.x > 2.9 and local.x < 5.1 and local.y > -0.1 and local.y < 2.8 and local.z > -17.0 and local.z < 7.35
+
+
+func _update_passage_state() -> void:
+	# M5: deck presence is positional, from the passage. Entering
+	# the deck box out of the tunnel sets _on_station (with the
+	# arrival line and pending discoveries); floating back out
+	# through the hatch clears it. A position set directly into
+	# the deck (harness, screenshots) does not flip the flag.
+	if _player == null or _transit_active:
+		return
+	var in_passage: bool = _in_station_passage()
+	var in_deck: bool = _inside_station_deck()
+	if in_deck and not _on_station and _was_in_passage:
+		_on_station = true
+		_station_visited = true
+		_show_subtitle("Ship", "You are aboard Meridian Station.")
+		_deliver_pending_discovery()
+	elif _on_station and in_passage and not in_deck:
+		_on_station = false
+		_show_subtitle("Ship", "Back in the transfer tunnel.")
+	_was_in_passage = in_passage
+
+
+func _passage_door_id_for(target: Node) -> String:
+	# M5: walk up from the aimed node for a passage_door meta
+	# (mouth leaf/area, or the HatchPanel deck door).
+	var probe: Node = target
+	while probe != null:
+		if probe.has_meta("passage_door"):
+			return String(probe.get_meta("passage_door"))
+		probe = probe.get_parent()
+	return ""
+
+
+func _passage_door_open(door_id: String) -> bool:
+	if _passage == null or not _passage.has_method("is_door_open"):
+		return false
+	if door_id == "mouth":
+		return bool(_passage.call("is_door_open", "mouth_left"))
+	return bool(_passage.call("is_door_open", door_id))
+
+
+func _toggle_passage_door(door_id: String) -> bool:
+	if _passage == null:
+		return false
+	if door_id == "mouth":
+		var opening: bool = not _passage_door_open("mouth")
+		if opening and not bool(_docked.get("meridian_station", false)) and not _in_station_passage() and not _on_station:
+			_show_subtitle("Ship", "Dock at the port first. The tunnel hatch stays shut until the shuttle is docked.")
+			return false
+		return bool(_passage.call("toggle_mouth_doors"))
+	if door_id == "deck":
+		return bool(_passage.call("toggle_door", "deck"))
+	return false
 
 
 func _station_deck_position() -> Vector3:
@@ -3352,10 +3465,15 @@ func _update_docking(_delta: float) -> void:
 		var distance: float = _player.global_position.distance_to(port_node.global_position)
 		if distance > 60.0:
 			continue
-		any_in_range = true
 		var dock_id: String = "dock"
 		if port_node.has_meta("dock_id"):
 			dock_id = String(port_node.get_meta("dock_id"))
+		# M5: inside the transfer tunnel the docking assist must
+		# not fight the zero-G controller, and the docked state
+		# must not clear mid-transit (the deck is over 10 m out).
+		if dock_id == "meridian_station" and _in_station_passage():
+			continue
+		any_in_range = true
 		var advanced: bool = is_docking_advanced()
 		_docking.call("set_assisted_mode", not advanced)
 		var result: Dictionary = DockingScript.evaluate_dock(_player.velocity, _player.global_transform.basis, port_node.global_transform.basis, distance)
@@ -3374,7 +3492,7 @@ func _update_docking(_delta: float) -> void:
 		# test is positional, not only the _on_station flag, so
 		# the readout never shows for a player standing in the
 		# deck even when the position was set directly.
-		if distance < 50.0 and _hud != null and not _on_station and not _inside_station_deck():
+		if distance < 50.0 and _hud != null and not _on_station and not _inside_station_deck() and not _in_station_passage():
 			var cue: String = "ALIGNED — capture ready" if aligned else "Align: face the port"
 			if not advanced:
 				cue += " | Assist on"
@@ -3394,7 +3512,7 @@ func _update_docking(_delta: float) -> void:
 			_docked[dock_id] = false
 			_docked_latched.erase(dock_id)
 			_docking.call("reset_capture")
-	if (_on_station or _inside_station_deck()) and _hud != null:
+	if (_on_station or _inside_station_deck() or _in_station_passage()) and _hud != null:
 		_hud.call("set_docking", "")
 	if not any_in_range and _hud != null:
 		_hud.call("set_docking", "")

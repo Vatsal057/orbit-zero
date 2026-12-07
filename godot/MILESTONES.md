@@ -701,3 +701,161 @@ mocap file was touched.
   state, not via a detailed lever mechanism.
 - GAP_AUDIT.md headline counts remain unreconciled (see
   above); M4 did not recount them.
+
+## M5 — Seamless station hatch (7 Dec 2026)
+
+Scope (from the milestone brief): replace the scripted
+port-to-deck lerp with a modelled passage the player floats
+through under the real zero-G controller, from the Meridian
+Station docking port to the social deck and back. No new
+missions or locations. No M3 movement tuning change. No M4
+detail moved except two M1 ring pods (see below). No external
+downloads. Multiplayer and VR stay excluded. Fictional names
+only. The Bandai mocap attribution / CC BY-NC 4.0 record
+(`godot/tools/mocap_sources/MANIFEST.md`) is untouched, and no
+mocap file was touched.
+
+### What changed (files)
+
+- `godot/scripts/world/station_passage.gd` (new) — builds the
+  transfer tunnel at runtime in the M1/M4 pattern
+  (`m5_passage` group). Station-local bore x 3.25–4.75,
+  y 0.3–2.4, z −16.5–7.3, centreline y 1.35, alongside the
+  spine: four wall segments with matching StaticBody
+  colliders, rib frames at segment joints and at the ring
+  (z −6) and spoke (z 0) crossings, ceiling light strips,
+  four OmniLights, ceiling grips, two handrails in the
+  existing `handrail` group (M3 handrail logic works
+  unchanged), mouth collar torus and frame, guide truss and
+  beacons toward the port, dark exterior side cladding on
+  the exposed run, and "TRANSFER TUNNEL" / "STATION HATCH"
+  labels. Doors: split sliding leaves at the mouth and the
+  existing HatchPanel as a sliding deck door (drops into a
+  floor pocket). The mouth door refuses to open from
+  outside while undocked ("Dock at the port first...").
+  The M1 deck-side hatch wheel and spokes are reparented
+  onto HatchPanel so they travel with the door.
+- `godot/scenes/world/station.tscn` — the social module mesh
+  and collider and the deck front wall mesh and collider are
+  split into shell segments around a real bore opening
+  (x 3.25–4.75, y 0.3–2.4); HatchPanel is resized to
+  1.5 × 2.1 and recentred at (4, 1.35, 7.30) with a door
+  collider child. Command, Lab, and Cargo modules keep
+  solid colliders and stay exterior-only.
+- `godot/scripts/main.gd` — passage built in `_ready`;
+  `_on_station` is now set and cleared positionally as the
+  player floats through the hatch (entering the deck box
+  out of the passage sets it, floating back out clears it);
+  the old port-to-deck lerp entry branch and
+  `_return_from_station()` are removed; the final hop from
+  the port back to the shuttle airlock remains the existing
+  docking-transfer lerp (see remaining limits). Docking
+  assist/capture and the docking readout are suppressed
+  while inside the passage. Hatch prompts at both ends name
+  the hatch key; standing at a shut deck hatch, T works the
+  door even when a crew member is in the aim line (a talk
+  would otherwise swallow the press and strand the player
+  outside a closed hatch — found in the first playtest).
+  No M3 tuning value touched; no M4 detail moved.
+- `godot/scripts/world/art_detail.gd` — the two +x ring pods
+  (45 and 315 degrees) jutted through the tunnel wall into
+  the bore, so the four-pod set now sits at 90/135/225/270
+  degrees, leaving the tunnel side of the ring clear. Pods
+  and their windows move together in the same loop. This is
+  the only M1 art placement changed.
+- `godot/tests/harness.gd` — 16 new M5 checks (passage
+  present, colliders, handrails, bore clear, hatch opening,
+  doors operable, door blocks-and-passes, no fall-through,
+  prompts at both ends, port interact does not teleport to
+  the deck, return transfer to the airlock, state sync,
+  other modules solid, movement tuning unchanged, airlock
+  cycle untouched, mouth-door dock gate). No existing check
+  deleted or weakened.
+- `godot/tools/render_shots.gd` — four new M5 shots
+  (passage mid, mouth, deck hatch, passage back), hatches
+  opened first.
+- `godot/tools/playtest_m5.gd` (new) — drives the real game
+  under Xvfb with simulated input through the passage both
+  ways, tracking the largest single-frame step to prove no
+  teleport. The mouth placement is stated test setup
+  (docking capture is pre-existing and harness-covered);
+  all passage movement is flown.
+
+### Transit evidence (playtest, 7 Dec 2026)
+
+Method: `tools/playtest_m5.gd` under Xvfb, OpenGL3,
+simulated `Input.action_press`/`release` plus
+`apply_mouse_look` deltas, pulsed steer toward waypoints.
+One stated setup placement: docked at the port, player
+placed at the mouth (4, 1.35, −418.6). Run 1 found the
+NPC-in-the-aim-line bug above (prompt "talk to novak",
+deck hatch never opened, outbound failed); the door
+priority fix was applied and run 3 is the valid result.
+
+Run 3: mouth hatch opened by T; player flew the tube
+mouth → deck door (waypoints arrived, handrail prompt
+seen mid-tube); deck hatch opened by T ("T: open hatch");
+deck reached with `_on_station=true`, transit never
+active, max single-frame step 0.035 m. Deck hatch closed
+and reopened from the deck. Return tube leg flown back
+to the mouth (`_on_station=false`, transit never active,
+max step 0.035 m). Return hop: T at the port started the
+docking transfer, player ended at AIRLOCK_POS
+(3, 0, 1) exactly. OUTBOUND ok, RETURN-TUBE ok,
+RETURN-HOP ok. No script errors.
+
+### Verification (7 Dec 2026)
+
+- Headless import: exit 0, 0 script/parse errors.
+- Harness: 216 passed, 0 failed (200 at M4 + 16 new M5),
+  no script errors.
+- Screenshots: all four M5 shots rendered err=0 at
+  1280×720 under Xvfb/OpenGL3, and were viewed. The
+  interior (m5_01, m5_04) reads as a clean lit corridor
+  with handrails, light strips, ribs, and the deck visible
+  through the open hatch at the far end; the deck-hatch
+  shot (m5_03) reads as a real doorway, "STATION HATCH"
+  over the opening, tunnel lit beyond. Still toy-like:
+  flat panel walls, primitive geometry throughout, the
+  mouth exterior (m5_02) reads busy — the collar ring
+  dominates and pre-existing M1 exterior dressing
+  (floating label plates, beacons, the port barrel) crowds
+  the frame. The wall texture shows vent-like marks that
+  read slightly text-like at a grazing angle in m5_04.
+  Nothing is judged realistic; only Vatsal on his Mac with
+  a real GPU can judge the Forward+ look and frame rate.
+  Playtest shots m5p_01–m5p_03 (run 3) confirm the flown
+  transit and the arrival subtitle, but two are poorly
+  framed (deck arrival looks down at the player's own
+  legs; mouth exit faces away from the station).
+- Linux export: rebuilt with the existing preset and
+  smoke-launched under Xvfb. Binary 73,519,416 bytes,
+  `orbit-zero.pck` 2,845,444 bytes (7 Dec 2026). The export
+  ran 90 seconds under Xvfb without crashing (stopped by
+  timeout; ALSA audio warnings only, dummy audio driver,
+  no GPU on the VM); it was not played through, and
+  macOS/Windows presets remain untested and unbuildable
+  here.
+
+### Remaining limits
+
+- The 400 m shuttle-to-station gap is still crossed by the
+  existing docking/EVA approach, and the final port →
+  shuttle-airlock hop remains a transfer lerp
+  (`_return_to_shuttle` → `_start_transit`). Only the
+  hatch leg itself (port → deck, deck → port) is flown
+  under the controller with no lerp.
+- The mouth sits about 4.5 m from the docking-port centre
+  in open space; the player floats that short exterior hop
+  between the port and the mouth collar.
+- Command, Lab, and Cargo modules are still solid boxes
+  with no interiors — exterior-only, honestly, no
+  invented modules. Only the social deck is floatable.
+- The payload bay is still unreachable (solid floor
+  collider, visual-only hatch) — carried from M4.
+- The first-person viewmodel arms are still capsules, there
+  is still no walk cycle, the face is still a hint, and
+  touch/gamepad/frame-rate feel cannot be verified on this
+  VM (carried from the M2/M3 records).
+- GAP_AUDIT.md headline counts remain unreconciled (see
+  above); M5 did not recount them.

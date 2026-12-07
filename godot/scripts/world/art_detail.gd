@@ -290,8 +290,12 @@ static func _detail_station(root: Node3D) -> void:
 	# Exterior: habitat pods and truss segments ON the ring, so the
 	# ring reads as structure with a purpose, not a floating hoop.
 	# Ring lies in the XZ plane at radius 6.5..8.0.
+	# M5: the two +x ring pods (45 deg and 315 deg) jutted through
+	# the transfer tunnel wall into the bore. The pod set now sits
+	# at 90/135/225/270 deg, leaving the tunnel side of the ring
+	# clear; the pods and their windows move together (same loop).
 	for k in range(4):
-		var ang: float = PI * 0.25 + float(k) * PI * 0.5
+		var ang: float = [PI * 0.5, PI * 0.75, PI * 1.25, PI * 1.5][k]
 		var dir: Vector3 = Vector3(cos(ang), 0, sin(ang))
 		var pod_pos: Vector3 = dir * 7.25
 		_box(root, "M1RingPod%d" % k, Vector3(1.6, 1.2, 2.2), pod_pos, painted, Vector3(0, -ang + PI * 0.5, 0))

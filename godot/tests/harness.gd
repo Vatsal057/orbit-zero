@@ -2288,6 +2288,181 @@ func _run() -> void:
 	_check("m4_payload_bay_detail", m4_bay_ok, "bay drum/coil missing or not in the bay")
 	_check("m4_laptop_follows_table", m4_laptop_ok, "laptop is not a child of TableTop")
 
+	# --- M5: seamless station hatch (transfer tunnel). ---
+	var world_m5: Node = _main.get_node_or_null("WorldManager")
+	var station_m5: Node = world_m5.call("get_loaded_location", "meridian_station") if world_m5 != null else null
+	var base_m5: Vector3 = (station_m5 as Node3D).global_position if station_m5 is Node3D else Vector3(0, 0, -400)
+	var passage_m5: Node = _main.get("_passage") as Node
+	var m5_present: bool = passage_m5 != null and passage_m5 is Node3D and str(passage_m5.name) == "StationPassage"
+	# The passage node itself is StationPassage; door_ids is the
+	# live API surface main.gd drives.
+	var m5_door_ids: Array = passage_m5.call("door_ids") if passage_m5 != null and passage_m5.has_method("door_ids") else []
+	_check("m5_passage_present", m5_present and m5_door_ids.size() == 3 and get_nodes_in_group("m5_passage").size() >= 60,
+		"passage=%s doors=%s group=%d" % [str(passage_m5), str(m5_door_ids), get_nodes_in_group("m5_passage").size()])
+	var m5_body: Node = null
+	if passage_m5 != null:
+		m5_body = passage_m5.find_child("M5PassageBody", true, false)
+	var m5_col_ok: bool = m5_body is StaticBody3D and m5_body.find_children("*", "CollisionShape3D", true, false).size() >= 16
+	_check("m5_passage_colliders", m5_col_ok, "passage body shapes=%d" % [m5_body.find_children("*", "CollisionShape3D", true, false).size() if m5_body != null else -1])
+	var m5_rails_ok: bool = station_m5.find_child("M5HandrailL", true, false) != null and station_m5.find_child("M5HandrailR", true, false) != null
+	_check("m5_passage_handrails", m5_rails_ok, "tunnel handrails missing")
+	# Bore clear with both hatches open (inset box, clear of the
+	# wall faces themselves).
+	if passage_m5 != null and passage_m5.has_method("set_mouth_open"):
+		passage_m5.call("set_mouth_open", true, true)
+		passage_m5.call("set_door_open", "deck", true, true)
+	var m5_bore := AABB(base_m5 + Vector3(3.4, 0.5, -15.9), Vector3(1.2, 1.7, 23.0))
+	var m5_hits: Array = _m5_station_blockers(station_m5, m5_bore) if station_m5 != null else ["no station"]
+	_check("m5_bore_clear", m5_hits.is_empty(), "blockers=%s" % str(m5_hits))
+	# The deck-wall opening itself is unblocked, and the HatchPanel
+	# carries the door collider and the passage_door meta.
+	var m5_hatch: Node = station_m5.find_child("HatchPanel", true, false) if station_m5 != null else null
+	var m5_open_ok: bool = station_m5 != null and not _m5_station_point_blocked(station_m5, base_m5 + Vector3(4.0, 1.35, 7.23))
+	var m5_door_ok: bool = m5_hatch != null and m5_hatch.find_child("M5HatchDoorBody", true, false) is StaticBody3D and m5_hatch.has_meta("passage_door") and String(m5_hatch.get_meta("passage_door")) == "deck"
+	_check("m5_hatch_opening", m5_open_ok and m5_door_ok, "wall blocked=%s door body/meta=%s" % [str(not m5_open_ok), str(m5_door_ok)])
+	# Doors operate: slide on toggle, and the open deck door's
+	# collider leaves the bore.
+	if passage_m5 != null and passage_m5.has_method("reset_doors"):
+		passage_m5.call("reset_doors")
+		passage_m5.call("toggle_door", "deck")
+		passage_m5.call("toggle_mouth_doors")
+		await _frames(130, true)
+		var deck_node_m5: Node3D = passage_m5.call("door_node", "deck") as Node3D
+		var mouth_node_m5: Node3D = passage_m5.call("door_node", "mouth_left") as Node3D
+		var deck_open_m5: bool = bool(passage_m5.call("is_door_open", "deck")) and deck_node_m5 != null and deck_node_m5.position.y < 0.0
+		var mouth_open_m5: bool = bool(passage_m5.call("is_door_open", "mouth_left")) and mouth_node_m5 != null and absf(mouth_node_m5.position.x - 4.0) > 1.0
+		var deck_body_clear: bool = true
+		if m5_hatch != null:
+			var door_body_m5: Node = m5_hatch.find_child("M5HatchDoorBody", true, false)
+			if door_body_m5 != null:
+				for shape_node in (door_body_m5 as Node).find_children("*", "CollisionShape3D", true, false):
+					if _m5_shape_aabb(shape_node as CollisionShape3D).intersects(m5_bore):
+						deck_body_clear = false
+		_check("m5_doors_operable", deck_open_m5 and mouth_open_m5 and deck_body_clear,
+			"deck_open=%s mouth_open=%s body_clear=%s" % [str(deck_open_m5), str(mouth_open_m5), str(deck_body_clear)])
+		passage_m5.call("reset_doors")
+		await _frames(2, true)
+	# Closed deck door blocks the capsule; open, it passes into
+	# the deck, with no transit lerp at any point.
+	_reset_player(base_m5 + Vector3(4.0, 1.35, 6.0))
+	_player.rotation = Vector3(0, PI, 0)
+	_main.set("_on_station", false)
+	_main.set("_station_visited", false)
+	Input.action_press("move_forward")
+	await _frames(60, true)
+	Input.action_release("move_forward")
+	var m5_blocked_z: float = (_player.global_position - base_m5).z
+	var m5_blocked_ok: bool = m5_blocked_z < 7.0 and not bool(_main.get("_transit_active")) and not bool(_main.get("_on_station"))
+	if passage_m5 != null:
+		passage_m5.call("set_door_open", "deck", true, true)
+	_reset_player(base_m5 + Vector3(4.0, 1.35, 6.0))
+	_player.rotation = Vector3(0, PI, 0)
+	Input.action_press("move_forward")
+	await _frames(60, true)
+	Input.action_release("move_forward")
+	var m5_passed_z: float = (_player.global_position - base_m5).z
+	var m5_passed_ok: bool = m5_passed_z > 7.4 and not bool(_main.get("_transit_active"))
+	_check("m5_door_blocks_and_passes", m5_blocked_ok and m5_passed_ok,
+		"blocked_z=%.2f passed_z=%.2f transit=%s" % [m5_blocked_z, m5_passed_z, str(bool(_main.get("_transit_active")))])
+	_main.set("_on_station", false)
+	_main.set("_station_visited", false)
+	if passage_m5 != null:
+		passage_m5.call("reset_doors")
+	# No fall-through: thrusting down in the bore stops on the
+	# tunnel floor instead of passing through it.
+	if passage_m5 != null:
+		passage_m5.call("set_mouth_open", true, true)
+	_reset_player(base_m5 + Vector3(4.0, 1.35, -6.0))
+	Input.action_press("move_down")
+	await _frames(40, true)
+	Input.action_release("move_down")
+	var m5_floor_y: float = _player.global_position.y - base_m5.y
+	_check("m5_no_fall_through", m5_floor_y > 0.9 and m5_floor_y < 1.35, "y=%.2f" % m5_floor_y)
+	# Prompts at both ends name the hatch key; the old "return to
+	# the shuttle" prompt is gone.
+	var docked_m5: Dictionary = _main.get("_docked") as Dictionary
+	docked_m5["meridian_station"] = true
+	if passage_m5 != null:
+		passage_m5.call("reset_doors")
+	_reset_player(base_m5 + Vector3(4.0, 1.35, -18.2))
+	_player.rotation = Vector3(0, PI, 0)
+	var m5_mouth_prompt: String = str(_main.call("_aim_prompt"))
+	for npc_m5 in get_nodes_in_group("npc"):
+		(npc_m5 as Node3D).global_position = base_m5 + Vector3(2.6, 0, 12.2)
+	_reset_player(base_m5 + Vector3(4.0, 1.0, 9.6))
+	var m5_deck_prompt: String = str(_main.call("_aim_prompt"))
+	docked_m5["meridian_station"] = false
+	_check("m5_prompts_both_ends", m5_mouth_prompt.contains("hatch") and m5_deck_prompt.contains("hatch") and not m5_deck_prompt.contains("return to the shuttle"),
+		"mouth='%s' deck='%s'" % [m5_mouth_prompt, m5_deck_prompt])
+	# The mouth hatch stays shut to an undocked player outside the
+	# tunnel, and opens once docked.
+	if passage_m5 != null:
+		passage_m5.call("reset_doors")
+	_reset_player(base_m5 + Vector3(4.0, 1.35, -18.2))
+	_main.set("_on_station", false)
+	_main.set("_station_visited", false)
+	docked_m5["meridian_station"] = false
+	var m5_gate_refused: bool = not bool(_main.call("_toggle_passage_door", "mouth")) and not bool(passage_m5.call("is_door_open", "mouth_left"))
+	docked_m5["meridian_station"] = true
+	var m5_gate_opened: bool = bool(_main.call("_toggle_passage_door", "mouth"))
+	# The toggle above only sets the target; let the leaves slide.
+	await _frames(60, true)
+	m5_gate_opened = m5_gate_opened and float(passage_m5.call("door_open_fraction", "mouth_left")) > 0.5
+	passage_m5.call("reset_doors")
+	_check("m5_mouth_door_dock_gate", m5_gate_refused and m5_gate_opened, "refused=%s opened=%s" % [str(m5_gate_refused), str(m5_gate_opened)])
+	# T near the port does not teleport the player onto the deck;
+	# after a visit it starts only the return transfer to the
+	# shuttle airlock.
+	_main.set("_on_station", false)
+	_main.set("_station_visited", false)
+	_reset_player(Vector3(0.0, 1.35, -420.0))
+	_player.rotation = Vector3(0, PI, 0)
+	docked_m5["meridian_station"] = true
+	_main.call("_handle_interact_press")
+	var m5_no_teleport: bool = not bool(_main.get("_transit_active")) and not bool(_main.get("_on_station"))
+	var m5_no_teleport_detail: String = "transit=%s on_station=%s" % [str(bool(_main.get("_transit_active"))), str(bool(_main.get("_on_station")))]
+	_main.set("_station_visited", true)
+	_main.call("_handle_interact_press")
+	var m5_return_started: bool = bool(_main.get("_transit_active"))
+	_main.call("_update_transit", 2.5)
+	var m5_return_ok: bool = m5_return_started and not bool(_main.get("_transit_active")) and _player.global_position.distance_to(Vector3(3.0, 0.0, 1.0)) < 0.01
+	_check("m5_port_interact_no_deck_teleport", m5_no_teleport, m5_no_teleport_detail)
+	_check("m5_return_transfer_to_airlock", m5_return_ok, "player at %s" % str(_player.global_position))
+	# Deck presence syncs positionally through the passage.
+	_main.set("_on_station", false)
+	_main.set("_station_visited", false)
+	_reset_player(base_m5 + Vector3(4.0, 1.35, -6.0))
+	await _frames(5)
+	_reset_player(base_m5 + Vector3(4.0, 1.0, 10.0))
+	await _frames(5)
+	var m5_sync_in: bool = bool(_main.get("_on_station")) and bool(_main.get("_station_visited"))
+	_reset_player(base_m5 + Vector3(4.0, 1.35, 0.0))
+	await _frames(5)
+	var m5_sync_out: bool = not bool(_main.get("_on_station"))
+	_check("m5_state_sync", m5_sync_in and m5_sync_out, "in=%s out=%s" % [str(m5_sync_in), str(m5_sync_out)])
+	# Other station modules stay solid: no invented interiors.
+	var m5_solid: bool = station_m5 != null and _m5_station_point_blocked(station_m5, base_m5 + Vector3(0.0, -2.0, 0.0)) and _m5_station_point_blocked(station_m5, base_m5 + Vector3(0.0, 2.0, -12.0)) and _m5_station_point_blocked(station_m5, base_m5 + Vector3(-4.0, 0.0, -4.0))
+	_check("m5_other_modules_solid", m5_solid, "a module centre is no longer inside a collider")
+	# M3 movement tuning is untouched by M5.
+	_check("m5_movement_tuning_unchanged", float(_player.get("thrust_accel")) == 6.0 and float(_player.get("brake_strength")) == 8.0 and float(_player.get("auto_brake_strength")) == 3.0 and float(_player.get("push_off_grace_seconds")) == 2.0 and float(_player.get("handrail_pull_accel")) == 4.0 and float(_player.get("handrail_max_speed")) == 2.5 and float(_player.get("max_speed")) == 6.0 and float(_player.get("push_off_impulse")) == 3.0, "an M3 tuning value moved")
+	# The airlock cycle still runs (suit logic untouched by M5).
+	var airlock_m5: Node = _main.get_node_or_null("Airlock")
+	var m5_air_ok: bool = false
+	if airlock_m5 != null:
+		var was_vacuum: bool = String(airlock_m5.call("get_state")) == "vacuum"
+		if not was_vacuum:
+			m5_air_ok = not bool(airlock_m5.call("open_hatch")) and bool(airlock_m5.call("start_depressurise"))
+			airlock_m5.call("_process", 3.5)
+			m5_air_ok = m5_air_ok and String(airlock_m5.call("get_state")) == "vacuum" and bool(airlock_m5.call("open_hatch"))
+			airlock_m5.call("start_repressurise")
+			airlock_m5.call("_process", 3.5)
+			m5_air_ok = m5_air_ok and String(airlock_m5.call("get_state")) == "pressurised"
+		else:
+			m5_air_ok = bool(airlock_m5.call("open_hatch"))
+	_check("m5_airlock_cycle_untouched", m5_air_ok, "airlock state=%s" % [str(airlock_m5.call("get_state")) if airlock_m5 != null else "?"])
+	if passage_m5 != null and passage_m5.has_method("reset_doors"):
+		passage_m5.call("reset_doors")
+
 	print("[HARNESS] RESULT %d passed, %d failed" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
 
@@ -2348,6 +2523,47 @@ func _m4_seg_aabb_distance(rail_area: Node3D, box: AABB) -> float:
 		var p: Vector3 = centre + axis * (2.0 * t - 1.0) * half
 		best = minf(best, _m4_point_aabb_distance(p, box))
 	return best
+
+
+func _m5_shape_aabb(shape_node: CollisionShape3D) -> AABB:
+	if shape_node.shape is BoxShape3D:
+		var sz: Vector3 = (shape_node.shape as BoxShape3D).size
+		var local_aabb := AABB(-sz * 0.5, sz)
+		var mn: Vector3 = local_aabb.position
+		var mx: Vector3 = local_aabb.position + local_aabb.size
+		var lo := Vector3(1000000.0, 1000000.0, 1000000.0)
+		var hi := Vector3(-1000000.0, -1000000.0, -1000000.0)
+		for cx in [mn.x, mx.x]:
+			for cy in [mn.y, mx.y]:
+				for cz in [mn.z, mx.z]:
+					var w: Vector3 = shape_node.global_transform * Vector3(cx, cy, cz)
+					lo = lo.min(w)
+					hi = hi.max(w)
+		return AABB(lo, hi - lo)
+	if shape_node.shape is CylinderShape3D:
+		var cyl: CylinderShape3D = shape_node.shape as CylinderShape3D
+		return AABB(shape_node.global_position + Vector3(-cyl.radius, -cyl.height * 0.5, -cyl.radius), Vector3(cyl.radius * 2.0, cyl.height, cyl.radius * 2.0))
+	if shape_node.shape is SphereShape3D:
+		var r: float = (shape_node.shape as SphereShape3D).radius
+		return AABB(shape_node.global_position + Vector3(-r, -r, -r), Vector3(r * 2.0, r * 2.0, r * 2.0))
+	return AABB(shape_node.global_position - Vector3(0.5, 0.5, 0.5), Vector3.ONE)
+
+
+func _m5_station_blockers(station: Node, box: AABB) -> Array:
+	var hits: Array = []
+	for body in station.find_children("*", "StaticBody3D", true, false):
+		for shape_node in (body as Node).find_children("*", "CollisionShape3D", true, false):
+			if _m5_shape_aabb(shape_node as CollisionShape3D).intersects(box):
+				hits.append("%s/%s" % [(body as Node).name, (shape_node as Node).name])
+	return hits
+
+
+func _m5_station_point_blocked(station: Node, point: Vector3) -> bool:
+	for body in station.find_children("*", "StaticBody3D", true, false):
+		for shape_node in (body as Node).find_children("*", "CollisionShape3D", true, false):
+			if _m5_shape_aabb(shape_node as CollisionShape3D).has_point(point):
+				return true
+	return false
 
 
 func _loose_object_in_front() -> RigidBody3D:

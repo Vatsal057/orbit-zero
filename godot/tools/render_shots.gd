@@ -46,6 +46,17 @@ const M4_SHOTS: Array = [
 	["m4_07_switch.png", Vector3(0.9, -0.45, -1.2), Vector3(2.11, -0.45, -1.2)],
 ]
 
+# M5 shots, into ../verification/: inside the transfer tunnel, the
+# mouth collar from outside, the deck hatch from the deck, and the
+# tunnel looking back toward the mouth. Both hatches are opened
+# first so the shots show the open passage, not the closed doors.
+const M5_SHOTS: Array = [
+	["m5_01_passage_mid.png", Vector3(4.0, 1.35, -406.0), Vector3(4.0, 1.35, -393.0)],
+	["m5_02_mouth.png", Vector3(4.0, 1.35, -420.0), Vector3(2.0, 1.0, -416.0)],
+	["m5_03_deck_hatch.png", Vector3(4.0, 1.2, -389.0), Vector3(4.0, 1.35, -392.7)],
+	["m5_04_passage_back.png", Vector3(4.0, 1.35, -395.0), Vector3(4.0, 1.35, -416.5)],
+]
+
 # Cycle 3 genuine-viewpoint shots, into ../council/fixC/. Crew is
 # restored to markers and unstaged for these; positions are relative
 # to the live station/worksite bases (see _run_fixc_shots).
@@ -248,6 +259,27 @@ func _run() -> void:
 		var m4_path: String = verify_dir + "/" + m4_name
 		var m4_err: Error = m4_image.save_png(m4_path)
 		print("[SHOTS] %s -> %s (err=%d, %dx%d)" % [m4_name, m4_path, m4_err, m4_image.get_width(), m4_image.get_height()])
+	# M5 shots: same teleport-and-look pattern, hatches open.
+	var passage5: Node = _main.get("_passage") as Node
+	if passage5 != null and passage5.has_method("set_mouth_open"):
+		passage5.call("set_mouth_open", true, true)
+		passage5.call("set_door_open", "deck", true, true)
+	await _frames(5)
+	for shot in M5_SHOTS:
+		var m5_name: String = str(shot[0])
+		_player.global_position = shot[1]
+		_player.velocity = Vector3.ZERO
+		_player.rotation = Vector3.ZERO
+		if _player.get("camera") != null:
+			(_player.get("camera") as Camera3D).rotation = Vector3.ZERO
+		_player.look_at(shot[2], Vector3.UP)
+		await _frames(20)
+		var m5_image: Image = root.get_texture().get_image()
+		var m5_path: String = verify_dir + "/" + m5_name
+		var m5_err: Error = m5_image.save_png(m5_path)
+		print("[SHOTS] %s -> %s (err=%d, %dx%d)" % [m5_name, m5_path, m5_err, m5_image.get_width(), m5_image.get_height()])
+	if passage5 != null and passage5.has_method("reset_doors"):
+		passage5.call("reset_doors")
 	# 07: mocap mid-pose. A standalone suit rig (no NPC schedule logic
 	# to fight the pose) playing the baked wave clip, frozen mid-gesture
 	# on the social deck, facing the camera.
