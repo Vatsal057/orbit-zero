@@ -1890,6 +1890,103 @@ func _run() -> void:
 	_check("m1_station_ring_pods", m1_pod_ok, "ring pods/truss missing")
 	_check("m1_worksite_deck", m1_deck_ok, "work deck under the EVA worker missing or wrong height")
 
+	# M2 astronaut models and animation: segmented suits, face hint,
+	# pack detail without the stack fault, per-crew accents/patches,
+	# blended animation states, EVA worker suited, pivots untouched.
+	var m2_parts_ok: bool = true
+	var m2_face_ok: bool = true
+	var m2_pack_ok: bool = true
+	var m2_pivot_ok: bool = true
+	var m2_accent_set: Dictionary = {}
+	var m2_patch_ok: bool = true
+	var m2_want_parts: Array = ["M2DetailRoot", "M2FingerL0", "M2FingerR3", "M2ThumbL", "M2ThumbR",
+		"M2BootToeL", "M2BootSoleR", "M2BootHeelL", "M1TankL", "M2TankCapR",
+		"M2PackDial", "M2PackNeedle", "M2PackLabelStrip", "M2ScleraL", "M2ScleraR",
+		"M2ArmPatchL", "M2GloveCuffR", "M2BootBandL", "M2ShinGuardR"]
+	for npc_m2 in get_nodes_in_group("npc"):
+		var rig_m2: Node = (npc_m2 as Node).get_node_or_null("SuitRig")
+		if rig_m2 == null:
+			m2_parts_ok = false
+			continue
+		for part_name in m2_want_parts:
+			if rig_m2.find_child(part_name, true, false) == null:
+				m2_parts_ok = false
+		if not bool(rig_m2.get("m2_detail_applied")) or not bool(rig_m2.get("m2_face_hint_applied")):
+			m2_face_ok = false
+		var eye_m2: MeshInstance3D = rig_m2.find_child("FaceEyeL", true, false) as MeshInstance3D
+		var visor_m2: MeshInstance3D = rig_m2.find_child("Visor", true, false) as MeshInstance3D
+		var frame_m2: MeshInstance3D = rig_m2.find_child("VisorFrame", true, false) as MeshInstance3D
+		var eye_wide: bool = eye_m2 != null and eye_m2.mesh is BoxMesh and (eye_m2.mesh as BoxMesh).size.x >= 0.06
+		var visor_subtle: bool = false
+		if visor_m2 != null:
+			var vm: Material = visor_m2.get_surface_override_material(0)
+			if vm is StandardMaterial3D:
+				visor_subtle = (vm as StandardMaterial3D).albedo_color.a <= 0.32
+		var frame_ringed: bool = frame_m2 != null and absf(frame_m2.rotation.x - PI * 0.5) < 0.01
+		if not (eye_wide and visor_subtle and frame_ringed):
+			m2_face_ok = false
+		var chest_m2: MeshInstance3D = rig_m2.find_child("ChestPack", true, false) as MeshInstance3D
+		var pack_slim: bool = chest_m2 != null and chest_m2.mesh is BoxMesh and (chest_m2.mesh as BoxMesh).size.x <= 0.24
+		var pack_grey: bool = false
+		if chest_m2 != null:
+			var pm2: Material = chest_m2.get_surface_override_material(0)
+			if pm2 is StandardMaterial3D:
+				pack_grey = (pm2 as StandardMaterial3D).albedo_color.r < 0.7
+		var tank_m2: Node = rig_m2.find_child("M2TankCapL", true, false)
+		var dial_m2: Node = rig_m2.find_child("M2PackDial", true, false)
+		if not (pack_slim and pack_grey and tank_m2 != null and dial_m2 != null):
+			m2_pack_ok = false
+		var sh_m2: Node3D = rig_m2.call("get_pivot", "ShoulderL") as Node3D
+		var hip_m2: Node3D = rig_m2.call("get_pivot", "HipL") as Node3D
+		var hips_m2: Node3D = rig_m2.call("get_pivot", "Hips") as Node3D
+		# Shoulder/Hip pivots carry no position tracks, so their
+		# local positions must be exactly the scene values. Hips y
+		# is animated by the pre-existing idle_float bob (0.92-0.98),
+		# so only its x/z and its bob range are checked here.
+		if sh_m2 == null or sh_m2.position.distance_to(Vector3(-0.33, 0.58, 0)) > 0.001 or hip_m2 == null or hip_m2.position.distance_to(Vector3(-0.15, -0.02, 0)) > 0.001 or hips_m2 == null or absf(hips_m2.position.x) > 0.001 or absf(hips_m2.position.z) > 0.001 or hips_m2.position.y < 0.90 or hips_m2.position.y > 1.00:
+			m2_pivot_ok = false
+		if npc_m2.has_method("get_accent"):
+			m2_accent_set[str(npc_m2.call("get_accent"))] = true
+		var front_m2: Label3D = rig_m2.find_child("PatchLabel", true, false) as Label3D
+		var back_m2: Label3D = rig_m2.find_child("BackPatchLabel", true, false) as Label3D
+		if front_m2 == null or back_m2 == null or front_m2.text != back_m2.text or front_m2.text.is_empty():
+			m2_patch_ok = false
+	_check("m2_suit_parts_per_crew", m2_parts_ok, "an M2 suit part is missing from a crew rig")
+	_check("m2_face_hint_visible", m2_face_ok, "eyes/visor/frame do not carry the M2 face hint")
+	_check("m2_pack_detail_no_stack", m2_pack_ok, "chest pack widened/recoloured or PLSS detail missing")
+	_check("m2_pivots_unchanged", m2_pivot_ok, "a rig pivot moved from its mocap-library position")
+	_check("m2_accents_distinct", m2_accent_set.size() == 6, "%d distinct accents" % m2_accent_set.size())
+	_check("m2_role_patches", m2_patch_ok, "name tape does not match the front role patch")
+	# Blending: prove the rig crossfades out of a one-shot (wave ->
+	# idle_float uses the longer blend) and that a real NPC state
+	# change (talk) goes through the same blended rig path. The
+	# first NPC has already greeted by this point in the harness,
+	# so the wave itself is driven on the rig, not via talk().
+	var m2_blend_ok: bool = false
+	var blend_npc: Node = null
+	for node in get_nodes_in_group("npc"):
+		blend_npc = node
+		break
+	if blend_npc != null:
+		var blend_rig: Node = blend_npc.get_node_or_null("SuitRig")
+		if blend_rig != null and blend_rig.has_method("play_animation") and blend_rig.has_method("get_last_blend_seconds"):
+			blend_rig.call("play_animation", "wave", true)
+			blend_rig.call("play_animation", "idle_float", true)
+			var oneshot_blend: bool = String(blend_rig.call("current_animation")) == "idle_float" and float(blend_rig.call("get_last_blend_seconds")) >= 0.34
+			blend_npc.call("talk")
+			blend_npc.call("_process", 0.1)
+			var npc_state_ok: bool = bool(blend_npc.call("is_talking")) and (String(blend_npc.call("get_current_animation")) == "talk" or String(blend_npc.call("get_current_animation")) == "wave") and float(blend_rig.call("get_last_blend_seconds")) >= 0.2
+			m2_blend_ok = oneshot_blend and npc_state_ok
+			blend_npc.call("end_talk")
+	_check("m2_animation_blends_wired", m2_blend_ok, "wave->talk did not crossfade through the rig")
+	# EVA worker: same M2 suit, same face, EVA patch, still working.
+	var m2_worker_ok: bool = false
+	var worker_m2: Node = _main.find_child("EVAWorker", true, false)
+	if worker_m2 != null:
+		var w_patch: Label3D = worker_m2.find_child("PatchLabel", true, false) as Label3D
+		m2_worker_ok = worker_m2.find_child("M2DetailRoot", true, false) != null and worker_m2.find_child("M2FingerL0", true, false) != null and worker_m2.find_child("M2TankCapL", true, false) != null and bool(worker_m2.get("m2_face_hint_applied")) and w_patch != null and w_patch.text == "EVA"
+	_check("m2_eva_worker_suited", m2_worker_ok, "EVA worker lacks the M2 suit or its EVA patch")
+
 	print("[HARNESS] RESULT %d passed, %d failed" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
 

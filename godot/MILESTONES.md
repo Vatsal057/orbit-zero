@@ -172,3 +172,123 @@ straps) rather than one flat colour per part.
   figure carried in the audit; the headline counts were left
   unchanged rather than overwritten with a differently-defined
   recount. See the "After Milestone M1" appendix in GAP_AUDIT.md.
+
+## M2 — Astronaut models and animation (7 Dec 2026)
+
+Scope (from the milestone brief): rebuild the crew suits so they
+read as people at conversation/talk distance, improve blending
+between the baked mocap clips and the procedural idle_float, and
+give the EVA worker at the satellite worksite the same treatment.
+No M3–M8 work. No external downloads. No pivot or animation-track
+changes, so no mocap re-bake was needed. Multiplayer and VR stay
+excluded. Fictional names only.
+
+### What changed (files)
+
+- `godot/scripts/npcs/suit_rig.gd` — all M2 suit work, runtime
+  detail on the existing pivots (the same code serves the six
+  crew NPCs, the EVA worker, and the player's external suit):
+  torso slimmed (0.54→0.50 m wide) with yoke, chest/belly plates
+  and side panels; limbs rebuilt as tapered cylinders with
+  segment rings, thigh pockets, shin guards and calf plates,
+  replacing the capsule meshes (the old M1 finger/cuff and boot
+  toe/sole boxes are hidden, not deleted, because the new glove
+  and boot shapes replace them); gloves are a palm with four
+  fingers, a thumb and an accent cuff, not spheres; boots have
+  toe cap, heel, sole, ankle cuff and accent band; hip/knee
+  joint spheres flattened so they no longer read as balls at
+  the knees. Backpack/PLSS: tank caps and bands, control box
+  with dial and three status lights, antenna with tip lamp,
+  side pouches, vent grille, on top of the M1 tanks/handle.
+  Chest pack: unchanged slim grey M1 box (0.22 m, no wider
+  stack); only face detail added (gauge needle, knob, label
+  strip, two buttons). Face: sclera + pupil eyes (larger, proud
+  of the head), larger nose/brows/mouth, chin; visor kept gold
+  but subtler (alpha 0.38→0.28, emission 0.15→0.08, flatter
+  bubble); the visor frame was a horizontal torus slicing the
+  face at eye level and is now a vertical, shrunk, flattened,
+  light-coloured ring hugging the helmet rim; the helmet stripe
+  was lowered onto the helmet shell. A first version doubled
+  the role patch (a name tape over the front patch) and made
+  the frame a detached black hoop; both were fixed and
+  re-rendered before push. Accent parts (arm patches, glove
+  cuffs, boot bands) share the crew accent material, and
+  `set_accent`/`set_patch` update them, so all six crew keep
+  distinct accents (Reyes, Okafor, Park, Novak, Haddad, Chen)
+  and role patches (CMD/SCI/ENG/PILOT/LOG/NEW) from
+  `data/npcs.json`; the EVA worker keeps its teal accent and
+  EVA patch. New detail is put on the rig's mesh layer, so the
+  external suit's detail does not leak into first-person view.
+  Animation: `play_animation` now crossfades every state change
+  (0.22 s general, 0.35 s out of the one-shot wave/react clips),
+  recorded in `get_last_blend_seconds()`; `npc.gd` states are
+  unchanged and drive the same five clips. No animation track,
+  pivot position, or library file was touched:
+  `assets/animations/astronaut_library.res` and
+  `tools/mocap_sources/mocap_poses.json` are byte-identical to
+  M1, and the bake self-check was not re-run because no pose
+  was re-baked. No walk cycle was added (see limits).
+- `godot/tests/harness.gd` — 8 new M2 checks, no existing check
+  deleted or weakened (one new check was itself corrected
+  during the run: it first demanded the animated Hips y equal
+  its rest value exactly, but idle_float legitimately bobs it
+  0.92–0.98 m; the check now tests the fixed Shoulder/Hip pivot
+  positions exactly and Hips x/z plus its bob range).
+- `godot/tools/render_shots.gd` — one new shot,
+  `08_m2_face_close.png`: the same rig in idle pose, camera
+  1.2 m in front at head height.
+- `godot/MILESTONES.md` — this record. `GAP_AUDIT.md` was left
+  untouched: no recount was performed for M2, and the open
+  discrepancy (167 status cells counted mechanically vs the
+  136-row headline) stays recorded as unresolved; neither
+  count is quoted here as definitive.
+
+### Evidence (all run by the M2 agent, 7 Dec 2026)
+
+- Headless import: exit 0, 0 script/parse errors
+  (`Godot_v4.7.2-stable_linux.x86_64 --headless --import`).
+- Harness: **174 passed, 0 failed** (166 before M2 + 8 new:
+  `m2_suit_parts_per_crew`, `m2_face_hint_visible`,
+  `m2_pack_detail_no_stack`, `m2_pivots_unchanged`,
+  `m2_accents_distinct` (all 6 accents distinct, not just 3),
+  `m2_role_patches`, `m2_animation_blends_wired`,
+  `m2_eva_worker_suited`).
+- Screenshots: `tools/render_shots.gd` re-run under Xvfb /
+  OpenGL3 twice, all 16 shots err=0 each time (8 in
+  `verification/`, 8 in `council/fixC/`), and the M2 agent
+  viewed the fixed shots itself: `08_m2_face_close.png` (close
+  crew shot), `fixc_02_conversation_2m.png` (social deck at
+  conversation distance), `fixc_06_eva_worker_close.png` (EVA
+  worker at the worksite), `07_mocap_midpose.png` and
+  `05_crew_social_deck.png`.
+- Linux export: rebuilt with the existing preset and
+  smoke-launched under Xvfb. Binary 73,519,416 bytes,
+  `orbit-zero.pck` 2,750,592 bytes (7 Dec 2026). The export
+  ran 25 seconds under Xvfb without crashing (Vulkan fell
+  back to OpenGL3, ALSA audio warnings only, dummy audio
+  driver, no GPU on the VM), stopped by timeout; it was not
+  played through, and macOS/Windows presets remain untested
+  and unbuildable here.
+
+### Remaining limits (seen in the M2 agent's own screenshot check)
+
+- Still toy-like overall: the torso is still a box slab with
+  plates on it, limbs are still simple tapered cylinders, and
+  the face is a hint (eyes/nose/brows/mouth under the gold
+  visor), not a readable face. Nothing here is judged
+  realistic; only Vatsal on his Mac with a real GPU can judge
+  the Forward+ look and frame rate.
+- No walk cycle: the glide clip is still the baked walk mocap
+  with legs damped to 20% and translation stripped, so crew
+  drift between markers without stepping. Recorded honestly
+  as still open rather than faked; it belongs to later
+  animation work, not to a claimed M2 walk.
+- The EVA worker is still only resolvable as a suited figure
+  with teal accents at the worksite camera distance; its M2
+  detail (fingers, pack dial, face) is verified by the
+  harness, not by that distant shot.
+- The first-person viewmodel arms (`scripts/player/`) were not
+  rebuilt: they are still capsules, parked out of frame when
+  idle. The external suit, which shares this rig, did get
+  the M2 rebuild.
+- GAP_AUDIT.md headline counts remain unreconciled (see above).

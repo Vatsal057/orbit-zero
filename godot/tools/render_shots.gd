@@ -252,6 +252,21 @@ func _run() -> void:
 	var image7: Image = root.get_texture().get_image()
 	var err7: Error = image7.save_png(verify_dir + "/07_mocap_midpose.png")
 	print("[SHOTS] 07_mocap_midpose.png -> %s (err=%d, %dx%d)" % [verify_dir + "/07_mocap_midpose.png", err7, image7.get_width(), image7.get_height()])
+	# 08: M2 close crew shot. Same rig, idle pose, camera 1.2 m in
+	# front at head height: the face hint, gloves and pack detail
+	# must read at conversation distance.
+	if mocap_ap != null and mocap_ap.has_animation("idle_float"):
+		mocap_ap.play("idle_float")
+		mocap_ap.seek(0.8, true)
+		mocap_ap.pause()
+	_player.global_position = station_base7 + Vector3(4.0, 1.55, 9.3)
+	_player.velocity = Vector3.ZERO
+	_player.rotation = Vector3.ZERO
+	_player.look_at(station_base7 + Vector3(4.0, 1.6, 10.5), Vector3.UP)
+	await _frames(1)
+	var image8: Image = root.get_texture().get_image()
+	var err8: Error = image8.save_png(verify_dir + "/08_m2_face_close.png")
+	print("[SHOTS] 08_m2_face_close.png -> %s (err=%d, %dx%d)" % [verify_dir + "/08_m2_face_close.png", err8, image8.get_width(), image8.get_height()])
 	await _run_fixc_shots(project_dir, mocap_rig)
 	print("[SHOTS] done")
 	quit(0)
