@@ -7,12 +7,23 @@ extends Node
 ## user://orbit_zero_save.corrupt.json and leaves GameState untouched.
 ## Works standalone when GameState / MissionManager are absent (saves what
 ## it can: object states + locally cached settings).
+## M6: the save format stays version 1 (a version-2 file is still
+## rejected by the compatibility policy). M6 adds OPTIONAL sections
+## that older saves simply lack: "session_state" (player transform /
+## velocity / view, held + stored objects, docked + station flags,
+## sunrise phase, EVA/airlock/passage/NPC state), "event_state"
+## (EventDirector cooldowns), and linear/angular velocity fields on
+## object entries. A save without them loads exactly as before:
+## the player spawns at the shuttle spawn and session state is
+## whatever the fresh scene provides. Nothing in the old format
+## was renamed or removed.
 
 const SAVE_PATH: String = "user://orbit_zero_save.json"
 const CORRUPT_PATH: String = "user://orbit_zero_save.corrupt.json"
 const SAVE_VERSION: int = 1
 
 var _object_states: Dictionary = {}
+var _session_state: Dictionary = {}
 var _cached_settings: Dictionary = {
 	"sensitivity": 1.0, "thrust_accel": 6.0, "auto_brake": true,
 	"reduced_motion": false, "volume_db": -6.0, "touch_controls_enabled": false,
@@ -64,8 +75,103 @@ func scan_scene_states() -> int:
 			continue
 		var state: String = str(node.get("state")) if node.get("state") != null else "loose"
 		register_object_state(oid, state, (node as Node3D).global_transform)
+		# M6: drifting objects keep their velocities. Frozen states
+		# (held/secured/stored) are recorded at rest; the restore
+		# zeroes them again, so a saved velocity can never launch
+		# a secured object.
+		if node is RigidBody3D:
+			var entry: Dictionary = _object_states.get(oid, {})
+			entry["linear_velocity"] = _serialise_vec3((node as RigidBody3D).linear_velocity)
+			entry["angular_velocity"] = _serialise_vec3((node as RigidBody3D).angular_velocity)
+			_object_states[oid] = entry
 		count += 1
 	return count
+
+
+static func _serialise_vec3(v: Vector3) -> Array:
+	return [v.x, v.y, v.z]
+
+
+static func deserialise_vec3(data: Variant) -> Vector3:
+	if not (data is Array) or (data as Array).size() < 3:
+		return Vector3.ZERO
+	var arr: Array = data as Array
+	return Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+
+
+func get_session_state() -> Dictionary:
+	# The session state from the last successful load_game(), for
+	# main to apply (player position, docked flags, doors, EVA...).
+	# Empty when no save was loaded or the save had no session
+	# section (pre-M6 saves).
+	return _session_state.duplicate(true)
+
+
+func collect_session_state() -> Dictionary:
+	# M6: gather the live session state that GameState/mission
+	# progress do not cover. Every lookup is guarded: with no
+	# game scene loaded this returns {} and the save is a
+	# GameState-only save, as before. The integrator (main) owns
+	# applying this dict; SaveSystem only stores it.
+	if not is_inside_tree() or get_tree() == null:
+		return {}
+	var session: Dictionary = {}
+	var players: Array = get_tree().get_nodes_in_group("player")
+	if players.is_empty():
+		return session
+	var player: Node = players[0] as Node
+	if not (player is Node3D):
+		return session
+	var player_state: Dictionary = {
+		"transform": _serialise_transform((player as Node3D).global_transform),
+		"velocity": _serialise_vec3((player as CharacterBody3D).velocity) if player is CharacterBody3D else [0.0, 0.0, 0.0],
+	}
+	var camera: Node = player.get("camera") as Node
+	if camera is Node3D:
+		player_state["camera_pitch"] = float((camera as Node3D).rotation.x)
+	session["player"] = player_state
+	var grab_nodes: Array = get_tree().get_nodes_in_group("grab_system")
+	if not grab_nodes.is_empty():
+		var grab_node: Node = grab_nodes[0] as Node
+		var grab_state: Dictionary = {}
+		if grab_node.has_method("get_held_object_id"):
+			grab_state["held_object_id"] = String(grab_node.call("get_held_object_id"))
+		if grab_node.has_method("get_stored_object_ids"):
+			grab_state["stored_object_ids"] = (grab_node.call("get_stored_object_ids") as Array).duplicate()
+		session["grab"] = grab_state
+	var eva_nodes: Array = get_tree().get_nodes_in_group("eva_controller")
+	if not eva_nodes.is_empty() and eva_nodes[0].has_method("get_session_state"):
+		session["eva"] = eva_nodes[0].call("get_session_state")
+	var airlock_nodes: Array = get_tree().get_nodes_in_group("airlock")
+	if not airlock_nodes.is_empty() and airlock_nodes[0].has_method("get_session_state"):
+		session["airlock"] = airlock_nodes[0].call("get_session_state")
+	var passage_nodes: Array = get_tree().get_nodes_in_group("station_passage")
+	if not passage_nodes.is_empty() and passage_nodes[0].has_method("get_door_states"):
+		session["passage"] = passage_nodes[0].call("get_door_states")
+	var npc_states: Dictionary = {}
+	for npc_node in get_tree().get_nodes_in_group("npc"):
+		if npc_node.has_method("get_session_state"):
+			var npc_state: Variant = npc_node.call("get_session_state")
+			if npc_state is Dictionary and not String((npc_state as Dictionary).get("npc_id", "")).is_empty():
+				npc_states[String((npc_state as Dictionary)["npc_id"])] = npc_state
+	if not npc_states.is_empty():
+		session["npcs"] = npc_states
+	var main_nodes: Array = get_tree().get_nodes_in_group("orbit_zero_main")
+	if not main_nodes.is_empty():
+		var main_node: Node = main_nodes[0] as Node
+		var docked: Dictionary = (main_node.get("_docked") as Dictionary).duplicate(true) if main_node.get("_docked") is Dictionary else {}
+		var latched: Dictionary = (main_node.get("_docked_latched") as Dictionary).duplicate(true) if main_node.get("_docked_latched") is Dictionary else {}
+		session["main"] = {
+			"on_station": bool(main_node.get("_on_station")),
+			"station_visited": bool(main_node.get("_station_visited")),
+			"was_in_passage": bool(main_node.get("_was_in_passage")),
+			"docked": docked,
+			"docked_latched": latched,
+			"sunrise_t": float(main_node.get("_sunrise_t")),
+			"event_timer": float(main_node.get("_event_timer")),
+			"arm_active": bool(main_node.get("_arm_active")),
+		}
+	return session
 
 
 static func deserialise_transform(data: Variant) -> Transform3D:
@@ -128,6 +234,10 @@ func save_game() -> bool:
 	scan_scene_states()
 	data["object_states"] = _object_states.duplicate(true)
 	data["mission_progress"] = _collect_mission_progress()
+	# M6: session + event state ride along in the same file.
+	_session_state = collect_session_state()
+	data["session_state"] = _session_state.duplicate(true)
+	data["event_state"] = _collect_event_state()
 	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
 		push_warning("SaveSystem: could not open %s for writing" % SAVE_PATH)
@@ -162,6 +272,7 @@ func _collect_mission_progress() -> Dictionary:
 
 func load_game() -> bool:
 	if not FileAccess.file_exists(SAVE_PATH):
+		_session_state = {}
 		return false
 	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if file == null:
@@ -205,7 +316,33 @@ func load_game() -> bool:
 		elif game_state.has_method("apply_settings_dict"):
 			game_state.call("apply_settings_dict", settings)
 	_apply_mission_progress(data.get("mission_progress", {}))
+	_apply_event_state(data.get("event_state", {}))
+	# M6: cached for main to apply (player position, doors, EVA...).
+	# A save without the section leaves the cache empty, so a
+	# Continue falls back to the shuttle spawn, as before.
+	_session_state = (data.get("session_state", {}) as Dictionary).duplicate(true)
 	return true
+
+
+func _collect_event_state() -> Dictionary:
+	var director: Node = get_node_or_null("/root/EventDirector")
+	if director != null and director.has_method("get_save_state"):
+		var saved: Variant = director.call("get_save_state")
+		if saved is Dictionary:
+			return saved
+	return {}
+
+
+func _apply_event_state(state: Variant) -> void:
+	if not (state is Dictionary) or (state as Dictionary).is_empty():
+		return
+	var director: Node = get_node_or_null("/root/EventDirector")
+	if director == null:
+		return
+	if director.has_method("apply_save_state"):
+		director.call("apply_save_state", state)
+	if director.has_method("restore_world_effects"):
+		director.call("restore_world_effects")
 
 
 func _apply_mission_progress(progress: Variant) -> void:
@@ -228,6 +365,10 @@ func _back_up_corrupt(raw: String) -> void:
 
 
 func delete_save() -> bool:
+	# M6: deleting the file also clears the cached session state,
+	# so a later Continue cannot resurrect a deleted session.
+	_session_state = {}
+	_object_states.clear()
 	if not FileAccess.file_exists(SAVE_PATH):
 		return true
 	var err: Error = DirAccess.remove_absolute(SAVE_PATH)

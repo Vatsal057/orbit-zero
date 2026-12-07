@@ -859,3 +859,301 @@ RETURN-HOP ok. No script errors.
   VM (carried from the M2/M3 records).
 - GAP_AUDIT.md headline counts remain unreconciled (see
   above); M5 did not recount them.
+
+## M6 — Save/load through complete sessions (7 Dec 2026)
+
+Scope (from the milestone brief): prove save/load through
+complete real sessions and fix every loss found. No new
+missions, locations, or gameplay systems. No M3 movement
+tuning change, no M5 passage behaviour change except where
+a save/load bug required it. No external downloads.
+Multiplayer and VR stay excluded. Fictional names only.
+The Bandai mocap attribution / CC BY-NC 4.0 record
+(`godot/tools/mocap_sources/MANIFEST.md`) is untouched, and
+no mocap file was touched.
+
+### Losses found before the fix
+
+A code read plus a probe run before any edit showed the
+session test would have failed on the first Continue:
+
+- Continue always reset the player to the shuttle spawn
+  (`SPAWN_POS`), discarding the saved player position,
+  velocity, view, `_on_station`, docked state, passage
+  door states, EVA O2/state, airlock state, and NPC
+  positions.
+- `GameState.buffs` was not written to or read from the
+  save, so an active buff (for example `warmed_up` from
+  exercise) vanished on Continue.
+- Held objects came back loose instead of in hand; stored
+  objects came back hidden and frozen but the grab
+  system's stored list was never rebuilt, so
+  `retrieve_stored()` could not hand them back.
+- The save scan recorded no velocities, so a drifting
+  object came back stopped.
+- `EventDirector` cooldowns and the station power-issue
+  world effect (dimmed deck light strips) were not
+  restored, so an event could refire immediately after
+  Continue and its visible effect vanished.
+
+### Save format
+
+The save stays version 1. M6 adds only optional sections:
+a top-level `session_state`, a top-level `event_state`,
+and `linear_velocity` / `angular_velocity` fields on
+object entries. Saves without them load exactly as before
+(the player spawns at the shuttle spawn; the harness
+`m6_legacy_save_falls_back_to_spawn` check pins this).
+Nothing old was renamed or removed. A version-2 file is
+still rejected and backed up, as before.
+
+### What changed (files)
+
+- `godot/scripts/core/save_system.gd` — collects the new
+  session state from live scene groups (player transform
+  and velocity, camera pitch, held/stored ids, EVA,
+  airlock, passage door states, NPC states, and main
+  flags: `on_station`, `station_visited`,
+  `was_in_passage`, `docked`, `docked_latched`,
+  `sunrise_t`, event timer, arm state); writes
+  `session_state` and `event_state` in `save_game()`;
+  applies the event state and caches the session state
+  in `load_game()`; velocities are scanned per object.
+  Missing-file load and `delete_save()` clear the caches.
+- `godot/scripts/main.gd` — `_start_game(false)`
+  (Continue) and `restore_from_save()` (pause-menu Load)
+  now apply saved object states, then the saved session
+  state, and leave the player at the saved transform
+  only when session state was restored, otherwise the
+  shuttle spawn exactly as before. New
+  `_apply_saved_session_state()` restores player
+  transform/velocity/camera pitch, main flags, sunrise
+  phase, event timer, arm state, passage doors (instant
+  snap, so a sliding door cannot close through the
+  player), EVA state and O2 (without refilling O2),
+  airlock state (a mid-cycle state restarts its full 3 s
+  cycle), NPC positions and schedule state, held-object
+  re-grab (falling back to loose if the re-grab fails),
+  and the stored list (falling back to the GameState
+  `stored_objects` flag). A saved `_on_station=true`
+  with the player standing in the shuttle is cleared as
+  a self-heal. Object restore now also restores drift
+  velocities for loose/damaged/tethered/in-use objects;
+  no object is ever spawned on load, so load cannot
+  duplicate one. New inert arg-gated hook
+  `_maybe_run_session_verify_hook()` /
+  `_run_session_verify_hook()`: only when the game is
+  launched with the user arg `--oz-session-verify` (the
+  built export ignores `--script`, so this is how the
+  export itself proves a Continue leg), it Continues
+  from the save file, writes restored-state telemetry
+  to `user://m6_export_verify.json`, prints `[M6EXPORT]`
+  lines, and quits. Normal play never reads the arg.
+- `godot/scripts/core/game_state.gd` — `buffs` added to
+  `to_dict()`; `from_dict()` restores buffs and prunes
+  entries whose unix expiry has passed, so an expired
+  buff cannot come back on Continue.
+- `godot/scripts/missions/event_director.gd` — new
+  `get_save_state()` / `apply_save_state()` (cooldowns,
+  last event time/family, round-robin) and
+  `restore_world_effects()` (re-dims the deck light
+  strips when the station power-issue flag persists).
+  Transient event markers are not restored; they expire
+  on their own lifetimes.
+- `godot/scripts/physics/grab_system.gd` — group
+  `grab_system`; new `get_held_object_id()`,
+  `get_stored_object_ids()`, `restore_held_object()`
+  (re-grabs and snaps to the grab anchor), and
+  `restore_stored_objects()` (rebuilds `_stored` only
+  for objects actually in `stored` state).
+- `godot/scripts/eva/eva_controller.gd` — group
+  `eva_controller`; new `get_session_state()` /
+  `restore_session_state()` (state and live O2, warning
+  flags derived from restored O2).
+- `godot/scripts/eva/airlock.gd` — group `airlock`; new
+  `get_session_state()` / `restore_session_state()`.
+- `godot/scripts/npcs/npc.gd` — new
+  `get_session_state()` / `apply_session_state()`
+  (position, `rotation_y`, schedule index/timer,
+  `greeted`; the glide target is recomputed, so NPC
+  comparison uses position and schedule index, not
+  rotation).
+- `godot/scripts/world/station_passage.gd` — group
+  `station_passage`; new `get_door_states()` (commanded
+  open flags, not slide fraction) and
+  `restore_door_states()` (instant snap).
+- `godot/tests/harness.gd` — 12 new M6 checks (see
+  Verification). One pre-existing check setup was
+  adjusted, not weakened: `cycle1_pause_load_restore`
+  (T6) now places the player at the shuttle spawn
+  before `save_game()`, because M6 restore returns the
+  player to the saved position; the assertion itself
+  (spawn position, credits 4242, started) is unchanged.
+  No existing check was deleted or weakened.
+- `godot/tools/playtest_m6.gd` (new) — the repeatable
+  three-phase session driver (see Session test below).
+
+### Session test (7 Dec 2026, three processes, full quit between phases)
+
+Driver: `tools/playtest_m6.gd`, run with the project
+binary under Xvfb/OpenGL3, modes `--m6-play`,
+`--m6-station`, `--m6-verify`, each a separate process
+that quits entirely before the next starts. The built
+export cannot run `--script` (proved by probe: it
+ignored the script and ran the normal game), so the
+driver runs the real scene in the project binary, and
+the export leg uses the arg-gated hook above. Save file:
+`user://orbit_zero_save.json`, which is
+`~/.local/share/godot/app_userdata/ORBIT ZERO/orbit_zero_save.json`
+on this VM.
+
+Run 1 (`--m6-play`, exit 0): new game; look-around
+advanced the objective; push-off at the front wall;
+toolbox grabbed and secured on its mount; a food packet
+grabbed and stored at the locker; screwdriver grabbed
+and held; test setup through real GameState APIs only
+(credits +40, fuel set to 63.0, exercise activity plus a
+`warmed_up` buff of 3600 s). Save point A written and
+the process quit. Honest driver limits, logged at the
+time: the three grab legs fell back to a direct
+`try_grab()` call after the simulated-input grab did not
+take within 12 frames of arrival, and the steering
+approach timed out twice and placed the player at the
+object/locker as labelled setup; the grab, secure, and
+store outcomes themselves went through the real grab
+system and input path. Before-save snapshot (A):
+
+- Player (-1.1805, 0.4493, 0.7740), velocity
+  (0.3, 0.0, -0.4), yaw 0.7 rad, pitch -0.35 rad,
+  `_on_station=false`.
+- Mission `first_shift`, objective index 4
+  (`grab_toolbox`); completed `look_around`,
+  `push_off`, `stop_drift`, `handrail_traverse`.
+- Credits 190, fuel 63.0, `exercised` flag set,
+  `warmed_up` buff present.
+- Held: `screwdriver`; stored: `food_packet_2`;
+  secured: `toolbox`.
+
+Export leg (built export, Xvfb, `-- --oz-session-verify`,
+exit 0): the export Continued from the save written by
+run 1 and wrote `user://m6_export_verify.json`.
+Compared with snapshot A: mission `first_shift` /
+index 4 / `grab_toolbox`, credits 190, fuel 63.0, held
+`screwdriver`, stored `food_packet_2`, secured
+`toolbox`, `exercised` flag, `warmed_up` buff — all
+exact. Player position 0.038 m from snapshot A, the
+hook's own settle frames (the hook awaits frames
+before writing telemetry while the restored velocity
+drifts the player); not a restore error.
+
+Run 2 (`--m6-station`, exit 0): fresh process,
+Continue, synchronous compare against snapshot A
+(VERIFIED: all compared fields match — position
+0.05 m, velocity 0.2, pitch 0.1, mission, credits,
+fuel 0.01, flags, buffs, EVA, held/stored, doors,
+object count and per-object state/position, NPC
+positions 0.6 m). Then the M5-style transit: docked,
+tunnel flown, mouth and deck hatches opened, social
+deck reached (`_on_station=true`); Chen talked to
+(trust 0 -> 1 through the real dialogue choice
+handler — the simulated interact press did not open
+the dialogue, so the driver called `_talk_to_npc`
+directly, logged at the time). Save point B written
+and the process quit. Before-save snapshot (B):
+
+- Player (4.0, 1.1509, -389.533), `_on_station=true`,
+  passage doors mouth and deck both open.
+- Mission `first_shift`, index 4, credits 190,
+  fuel 63.0, `trust_chen` 1, held `screwdriver`,
+  stored `food_packet_2`.
+
+Run 3 (`--m6-verify`, exit 0): fresh process,
+Continue, synchronous compare against snapshot B
+(VERIFIED: all compared fields match). The test save
+and the before-records were then cleaned up (no
+pre-existing save had been backed up, so nothing was
+restored). A first verify attempt had printed a
+misleading second DONE line and exited 1 because
+`quit(0)` does not halt a coroutine; the driver was
+fixed with a `return` and all three runs were repeated
+cleanly — the values above are from the repeated
+runs.
+
+Deliberately NOT restored, by design: far-location rail
+time (`WorldManager._rail_time`, ±2 m cosmetic drift;
+Meridian Station is anchored and does not rail-drift);
+in-progress transit lerp state (the player is restored
+at the saved mid-transit position with transit
+inactive); external-camera index (first-person on
+Continue); transient event markers; exact mid-cycle
+airlock timing (restarts the full 3 s cycle); the
+live-derived `_docked` dict, which `_update_docking`
+clears when the player is more than 10 m from a port
+by pre-existing design (docked persistence is only
+checked synchronously before frames run).
+
+### Verification (7 Dec 2026)
+
+- Headless import: exit 0, 0 script/parse errors.
+- Harness: 228 passed, 0 failed (216 at M5 + 12 new
+  M6 checks: `m6_save_file_sections`,
+  `m6_continue_restores_session`,
+  `m6_continue_view_and_drift`,
+  `m6_held_object_restored`,
+  `m6_secured_object_restored`,
+  `m6_stored_object_restored`,
+  `m6_drift_object_velocity`, `m6_eva_o2_restored`,
+  `m6_event_cooldown_persisted`,
+  `m6_no_duplication_on_load`,
+  `m6_station_continue_on_deck`,
+  `m6_legacy_save_falls_back_to_spawn`), no script
+  errors. The M6 block runs two in-process Continue
+  cycles (shuttle session, then station deck with
+  docked flag and open deck hatch) plus a pre-M6 save
+  falling back to the shuttle spawn.
+- Screenshots: `render_shots.gd` under Xvfb/OpenGL3
+  timed out at 280 s after 12 shots rendered err=0
+  (software rendering is slow on this VM); the
+  re-rendered `01_flight_deck.png` was viewed and
+  shows no regression — clean deck, Earth in the
+  window, HUD objective/credits/fuel. The five session
+  shots `m6_01`–`m6_05` were viewed: the state
+  evidence is in the HUD text (m6_02 shows Credits
+  190, Fuel 63/100, Yaw 40 Pitch -20, objective
+  "Grab the toolbox", prompt "R: secure Screwdriver
+  on mount"; m6_05 shows the same credits/fuel on
+  the deck at Yaw -177 Pitch -85; m6_03 shows the
+  "You are aboard Meridian Station" subtitle). Two
+  deck shots are poorly framed (looking down at the
+  floor and the player's own legs), as with the M5
+  playtest shots. Nothing is judged realistic; only
+  Vatsal on his Mac with a real GPU can judge the
+  Forward+ look and frame rate.
+- Linux export: rebuilt with the existing preset and
+  smoke-launched under Xvfb. Binary 73,519,416 bytes,
+  `orbit-zero.pck` 2,891,384 bytes (7 Dec 2026). The
+  export ran 45 seconds under Xvfb without crashing
+  (stopped by timeout; ALSA/VSync warnings only, no
+  script errors), and the `--oz-session-verify` leg
+  above exercised a real Continue in the built
+  export. It was not played through by hand, and
+  macOS/Windows presets remain untested and
+  unbuildable here.
+
+### Remaining limits
+
+- GAP_AUDIT.md headline counts remain unreconciled;
+  M6 did not recount them.
+- The 400 m shuttle-to-station gap, the final
+  port-to-shuttle-airlock transfer lerp, solid
+  Command/Lab/Cargo modules, the unreachable payload
+  bay, capsule first-person arms, no walk cycle, the
+  hint face, and unverifiable touch/gamepad/frame-rate
+  feel are all carried unchanged from the M5 record.
+- The SYSTEMS screen text clipped at the frame edge
+  (pre-existing) is unchanged.
+- The session driver steers with setup placements and
+  direct-call fallbacks in places (logged); it proves
+  save/load consistency, not hands-on input play.
+  A human playthrough of save/Continue on the Mac is
+  still owed before M6 is called finished by Vatsal.

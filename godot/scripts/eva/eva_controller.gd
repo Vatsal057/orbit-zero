@@ -48,7 +48,36 @@ var _local_flags: Dictionary = {}
 
 
 func _ready() -> void:
+	add_to_group("eva_controller")
 	_load_tether_script()
+
+
+func get_session_state() -> Dictionary:
+	# M6: EVA state for the save file. O2 is the live value, not
+	# the capacity: start_eva() refills O2, so restoring must NOT
+	# go through start_eva().
+	return {
+		"state": state,
+		"o2": o2,
+		"tether_attached": tether_attached,
+	}
+
+
+func restore_session_state(data: Dictionary) -> void:
+	# M6: restore a saved EVA without refilling O2 or re-emitting
+	# start signals. Warning flags derive from the restored O2 so
+	# the low/critical warnings fire correctly from here on.
+	if data.is_empty():
+		return
+	state = String(data.get("state", state))
+	o2 = clampf(float(data.get("o2", o2)), 0.0, get_o2_capacity())
+	tether_attached = bool(data.get("tether_attached", tether_attached))
+	_warned_30 = o2 <= O2_WARNING_LEVEL
+	_prompted_10 = o2 <= O2_CRITICAL_LEVEL
+	_depleted_signalled = o2 <= 0.0
+	_tether_taut_warned = false
+	_inspect_target = null
+	_inspect_hold = 0.0
 
 
 func _load_tether_script() -> void:

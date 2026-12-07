@@ -103,6 +103,38 @@ func get_all_event_ids() -> Array:
 	return ids
 
 
+func get_save_state() -> Dictionary:
+	# M6: cooldown/last-event state persists across quit/relaunch
+	# (cooldowns are unix times, so they keep running while the game
+	# is closed). Event markers are transient and are NOT restored:
+	# they expire on their own lifetimes anyway.
+	return {
+		"last_triggered": _last_triggered.duplicate(true),
+		"last_event_time": _last_event_time,
+		"last_event_family": _last_event_family,
+		"round_robin": _round_robin,
+	}
+
+
+func apply_save_state(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	if data.get("last_triggered") is Dictionary:
+		_last_triggered = (data.get("last_triggered") as Dictionary).duplicate(true)
+	_last_event_time = float(data.get("last_event_time", _last_event_time))
+	_last_event_family = String(data.get("last_event_family", _last_event_family))
+	_round_robin = int(data.get("round_robin", _round_robin))
+
+
+func restore_world_effects() -> void:
+	# M6: re-apply the one sticky world effect whose flag persists
+	# but whose visual change does not survive a scene reload: the
+	# station power issue dims the deck light strips. Power-off
+	# itself persists via GameState shuttle_systems.
+	if bool(_get_flag("event_station_power_issue_active", false)):
+		_dim_station_light_strips()
+
+
 func get_cooldown(id: String) -> float:
 	var event: Dictionary = get_event(id)
 	if event.is_empty():

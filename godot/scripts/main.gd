@@ -99,6 +99,7 @@ var _complication_pod: Node3D = null
 
 
 func _ready() -> void:
+	add_to_group("orbit_zero_main")
 	InputSetupScript.ensure_actions()
 	var shuttle: Node3D = ShuttleScene.instantiate()
 	add_child(shuttle)
@@ -184,6 +185,7 @@ func _ready() -> void:
 	if audio != null and audio.has_method("start_ambience"):
 		audio.call("start_ambience", "interior")
 	_update_hud_objective()
+	_maybe_run_session_verify_hook()
 
 
 func _spawn_npcs() -> void:
@@ -462,6 +464,7 @@ func _is_known_destination(location_id: String) -> bool:
 func _start_game(new_game: bool) -> void:
 	var game_state: Node = get_node_or_null("/root/GameState")
 	var mission_manager: Node = get_node_or_null("/root/MissionManager")
+	var session_restored: bool = false
 	_reset_session_state()
 	if new_game:
 		if game_state != null and game_state.has_method("reset_to_defaults"):
@@ -475,13 +478,17 @@ func _start_game(new_game: bool) -> void:
 		if save_system != null and save_system.has_method("load_game"):
 			save_system.call("load_game")
 			_apply_saved_object_states()
+			session_restored = _apply_saved_session_state()
 		_restore_route_from_flags()
 		_resume_mission()
 	_mode = GameMode.PLAYING
 	_started = true
 	_set_player_active(true)
-	_player.global_position = SPAWN_POS
-	_player.velocity = Vector3.ZERO
+	if not session_restored:
+		# No session state in the save (pre-M6 save, or no save):
+		# the shuttle spawn, exactly as before M6.
+		_player.global_position = SPAWN_POS
+		_player.velocity = Vector3.ZERO
 	_ui.show_hud()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_update_hud_objective()
@@ -501,7 +508,9 @@ func _start_game(new_game: bool) -> void:
 func _apply_saved_object_states() -> void:
 	# Restore scanned object transforms/states after a Continue load.
 	# Runs once at startup; physics objects also restore secured/stored
-	# flags in their own _ready, but only this pass restores positions.
+	# flags in their own _ready, but only this pass restores positions
+	# and (M6) drift velocities. No object is spawned here, so a
+	# load can never duplicate one.
 	var save_system: Node = get_node_or_null("/root/SaveSystem")
 	if save_system == null or not save_system.has_method("get_object_states"):
 		return
@@ -523,20 +532,209 @@ func _apply_saved_object_states() -> void:
 		(node as RigidBody3D).global_transform = t
 		(node as RigidBody3D).linear_velocity = Vector3.ZERO
 		(node as RigidBody3D).angular_velocity = Vector3.ZERO
-		match String(entry.get("state", "loose")):
+		var saved_state: String = String(entry.get("state", "loose"))
+		match saved_state:
 			"stored":
 				if node.has_method("on_stored"):
 					node.call("on_stored")
 			"secured":
 				if node.has_method("on_secured"):
 					node.call("on_secured", null)
+			"held":
+				# M6: the held object is re-grabbed by
+				# _apply_saved_session_state() once the player
+				# transform is restored. Until then it stays
+				# frozen where it was saved; its state is left
+				# alone here so the re-grab (which calls
+				# on_grabbed) records the collision layers
+				# correctly instead of stacking two grabs.
+				(node as RigidBody3D).freeze = true
 			"damaged":
 				if node.has_method("set_damaged"):
 					node.call("set_damaged")
+				_restore_saved_velocities(node, entry, save_system)
+				(node as RigidBody3D).freeze = false
 			_:
 				if node.has_method("set_state"):
-					node.call("set_state", "loose")
+					node.call("set_state", saved_state if saved_state in ["loose", "tethered", "in-use"] else "loose")
+				_restore_saved_velocities(node, entry, save_system)
 				(node as RigidBody3D).freeze = false
+
+
+func _restore_saved_velocities(node: RigidBody3D, entry: Dictionary, save_system: Node) -> void:
+	# M6: a drifting loose object keeps drifting after Continue.
+	# Saves without velocity fields (pre-M6) restore at rest.
+	if save_system.has_method("deserialise_vec3"):
+		node.linear_velocity = save_system.call("deserialise_vec3", entry.get("linear_velocity", [0.0, 0.0, 0.0]))
+		node.angular_velocity = save_system.call("deserialise_vec3", entry.get("angular_velocity", [0.0, 0.0, 0.0]))
+
+
+func _apply_saved_session_state() -> bool:
+	# M6: apply the session state SaveSystem cached from load_game().
+	# Returns true only when a player transform was restored; the
+	# caller then leaves the player where the save put them instead
+	# of resetting to the shuttle spawn. Every section is guarded
+	# so a partial or hand-edited session section restores what it
+	# can and leaves the rest at fresh-scene values.
+	var save_system: Node = get_node_or_null("/root/SaveSystem")
+	if save_system == null or not save_system.has_method("get_session_state"):
+		return false
+	var session: Dictionary = save_system.call("get_session_state")
+	if session.is_empty() or not (session.get("player") is Dictionary):
+		return false
+	var player_state: Dictionary = session.get("player")
+	if player_state.is_empty():
+		return false
+	if _player == null:
+		return false
+	# Player transform / drift / view, before objects are re-grabbed.
+	var t: Transform3D = Transform3D.IDENTITY
+	if save_system.has_method("deserialise_transform"):
+		t = save_system.call("deserialise_transform", player_state.get("transform", {}))
+	_player.global_transform = t
+	if save_system.has_method("deserialise_vec3"):
+		_player.velocity = save_system.call("deserialise_vec3", player_state.get("velocity", [0.0, 0.0, 0.0]))
+	var cam: Camera3D = _player.get("camera") as Camera3D
+	var pitch: float = float(player_state.get("camera_pitch", 0.0))
+	if cam != null:
+		cam.rotation.x = pitch
+	if _player.get("_pitch") != null:
+		_player.set("_pitch", pitch)
+	# Session flags: docked state, station presence, sunrise phase,
+	# event pacing, robotic-arm state.
+	var main_state: Dictionary = session.get("main", {})
+	if not main_state.is_empty():
+		_on_station = bool(main_state.get("on_station", false))
+		_station_visited = bool(main_state.get("station_visited", false))
+		_was_in_passage = bool(main_state.get("was_in_passage", false))
+		if main_state.get("docked") is Dictionary:
+			_docked = (main_state.get("docked") as Dictionary).duplicate(true)
+		if main_state.get("docked_latched") is Dictionary:
+			_docked_latched = (main_state.get("docked_latched") as Dictionary).duplicate(true)
+		_sunrise_t = float(main_state.get("sunrise_t", 0.0))
+		_sunrise_active = fmod(_sunrise_t, 180.0) < 45.0
+		_sunrise_was_active = _sunrise_active
+		_event_timer = float(main_state.get("event_timer", 90.0))
+		_arm_active = bool(main_state.get("arm_active", false))
+		if _arm != null and _arm.has_method("set_arm_active"):
+			_arm.call("set_arm_active", _arm_active)
+		# Self-heal: a saved "on station" with the player standing
+		# in the shuttle (a hand-edited or interrupted save) must
+		# not suppress the docking readout for the whole session.
+		if _on_station and not _inside_station_deck() and not _in_station_passage():
+			_on_station = false
+	# Passage hatch doors snap to their saved state.
+	var passage_state: Dictionary = session.get("passage", {})
+	if not passage_state.is_empty() and _passage != null and _passage.has_method("restore_door_states"):
+		_passage.call("restore_door_states", passage_state)
+	# EVA: O2 and state restore without refilling; the tether
+	# anchor is re-attached here (the controller only keeps the
+	# node reference, which does not survive a scene reload).
+	var eva_state: Dictionary = session.get("eva", {})
+	if not eva_state.is_empty() and _eva != null and _eva.has_method("restore_session_state"):
+		_eva.call("restore_session_state", eva_state)
+		if bool(eva_state.get("tether_attached", false)) and _tether_anchor != null and _eva.has_method("attach_tether"):
+			_eva.call("attach_tether", _tether_anchor)
+	# Airlock cycle state.
+	var airlock_state: Dictionary = session.get("airlock", {})
+	if not airlock_state.is_empty() and _airlock != null and _airlock.has_method("restore_session_state"):
+		_airlock.call("restore_session_state", airlock_state)
+	# Crew positions and schedule steps.
+	var npc_states: Dictionary = session.get("npcs", {})
+	if not npc_states.is_empty():
+		for npc_node in get_tree().get_nodes_in_group("npc"):
+			var npc_id: String = str(npc_node.get("npc_id")) if npc_node.get("npc_id") != null else ""
+			if npc_id.is_empty() or not npc_states.has(npc_id):
+				continue
+			if npc_node.has_method("apply_session_state"):
+				npc_node.call("apply_session_state", npc_states[npc_id])
+	# Held + stored objects. Held is re-grabbed only if the saved
+	# object is present and loose; a held object that cannot be
+	# re-grabbed is released to loose instead of staying frozen.
+	var grab_state: Dictionary = session.get("grab", {})
+	if _grab_system != null:
+		var held_id: String = String(grab_state.get("held_object_id", ""))
+		if not held_id.is_empty():
+			var held_obj: Node3D = _find_object_by_id(held_id)
+			var regrabbed: bool = false
+			if held_obj != null and _grab_system.has_method("restore_held_object"):
+				regrabbed = bool(_grab_system.call("restore_held_object", held_obj))
+			if not regrabbed and held_obj != null:
+				if held_obj.has_method("set_state"):
+					held_obj.call("set_state", "loose")
+				if held_obj is RigidBody3D:
+					(held_obj as RigidBody3D).freeze = false
+		var stored_ids: Array = grab_state.get("stored_object_ids", [])
+		if stored_ids.is_empty():
+			var game_state: Node = get_node_or_null("/root/GameState")
+			if game_state != null and game_state.has_method("get_flag"):
+				var flagged: Variant = game_state.call("get_flag", "stored_objects", [])
+				if flagged is Array:
+					stored_ids = flagged
+		if not stored_ids.is_empty() and _grab_system.has_method("restore_stored_objects"):
+			_grab_system.call("restore_stored_objects", stored_ids)
+	return true
+
+
+func _maybe_run_session_verify_hook() -> void:
+	# M6 export verification hook. Inert in normal play: it only
+	# runs when the game is launched with the user arg
+	# --oz-session-verify (after "--"). It Continues from the
+	# save file, writes the restored state to
+	# user://m6_export_verify.json, prints [M6EXPORT] lines, and
+	# quits. No gameplay code reads this arg.
+	if not OS.get_cmdline_user_args().has("--oz-session-verify"):
+		return
+	_run_session_verify_hook()
+
+
+func _run_session_verify_hook() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_start_game(false)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	var game_state: Node = get_node_or_null("/root/GameState")
+	var mission_manager: Node = get_node_or_null("/root/MissionManager")
+	var save_system: Node = get_node_or_null("/root/SaveSystem")
+	var objects: Dictionary = {}
+	for node in get_tree().get_nodes_in_group("physics_object"):
+		if node is Node3D:
+			var oid: String = str(node.get("object_id")) if node.get("object_id") != null else ""
+			if oid.is_empty():
+				continue
+			var pos: Vector3 = (node as Node3D).global_position
+			objects[oid] = {
+				"state": str(node.get("state")) if node.get("state") != null else "",
+				"position": [pos.x, pos.y, pos.z],
+			}
+	var telemetry: Dictionary = {
+		"player_position": [_player.global_position.x, _player.global_position.y, _player.global_position.z],
+		"player_velocity": [_player.velocity.x, _player.velocity.y, _player.velocity.z],
+		"on_station": _on_station,
+		"station_visited": _station_visited,
+		"docked": _docked.duplicate(true),
+		"mission": String(mission_manager.call("get_current_mission_id")) if mission_manager != null else "",
+		"objective_index": int(mission_manager.call("get_objective_index")) if mission_manager != null else -1,
+		"objective": String((mission_manager.call("get_current_objective") as Dictionary).get("id", "")) if mission_manager != null else "",
+		"credits": int(game_state.get("credits")) if game_state != null else -1,
+		"fuel": float(game_state.get("fuel")) if game_state != null else -1.0,
+		"flags": (game_state.get("flags") as Dictionary).duplicate(true) if game_state != null else {},
+		"buffs": (game_state.get("buffs") as Dictionary).duplicate(true) if game_state != null else {},
+		"has_save": bool(save_system.call("has_save")) if save_system != null else false,
+		"held_object_id": String(_grab_system.call("get_held_object_id")) if _grab_system != null and _grab_system.has_method("get_held_object_id") else "",
+		"stored_object_ids": _grab_system.call("get_stored_object_ids") if _grab_system != null and _grab_system.has_method("get_stored_object_ids") else [],
+		"objects": objects,
+	}
+	var file: FileAccess = FileAccess.open("user://m6_export_verify.json", FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(telemetry))
+		file.close()
+	print("[M6EXPORT] telemetry written player=%s mission=%s objective=%s credits=%s fuel=%s on_station=%s held=%s" % [
+		str(_player.global_position), str(telemetry["mission"]), str(telemetry["objective"]),
+		str(telemetry["credits"]), str(telemetry["fuel"]), str(_on_station), str(telemetry["held_object_id"])])
+	get_tree().quit()
 
 
 func _resume_mission() -> void:
@@ -560,9 +758,11 @@ func _resume_mission() -> void:
 
 func restore_from_save() -> bool:
 	# T6: pause-menu Load performs the same full restore as Continue:
-	# GameState + mission progress, saved object states, player back at
-	# the shuttle spawn, route restored from flags (or travelling
-	# cleared), HUD refreshed. Called by the pause menu while paused.
+	# GameState + mission progress, saved object states, saved
+	# session state (player position, doors, EVA...; the shuttle
+	# spawn only when the save has no session state), route
+	# restored from flags (or travelling cleared), HUD refreshed.
+	# Called by the pause menu while paused.
 	var save_system: Node = get_node_or_null("/root/SaveSystem")
 	if save_system == null or not save_system.has_method("load_game"):
 		return false
@@ -570,12 +770,14 @@ func restore_from_save() -> bool:
 	if not bool(save_system.call("load_game")):
 		return false
 	_apply_saved_object_states()
+	var session_restored: bool = _apply_saved_session_state()
 	_restore_route_from_flags()
 	_resume_mission()
 	_mode = GameMode.PLAYING
 	_started = true
-	_player.global_position = SPAWN_POS
-	_player.velocity = Vector3.ZERO
+	if not session_restored:
+		_player.global_position = SPAWN_POS
+		_player.velocity = Vector3.ZERO
 	_update_hud_objective()
 	_update_hud_credits()
 	_apply_customisation()

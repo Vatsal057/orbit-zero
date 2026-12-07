@@ -38,6 +38,7 @@ static func build(station: Node3D) -> Node3D:
 	var script: GDScript = load("res://scripts/world/station_passage.gd") as GDScript
 	var passage: Node3D = script.new() as Node3D
 	passage.name = "StationPassage"
+	passage.add_to_group("station_passage")
 	station.add_child(passage)
 	passage._build_all(station)
 	return passage
@@ -339,6 +340,25 @@ func door_open_fraction(door_id: String) -> float:
 
 func door_ids() -> Array:
 	return _doors.keys()
+
+
+func get_door_states() -> Dictionary:
+	# M6: the doors' commanded open/closed state (not the slide
+	# fraction) for the save file, so a hatch left open stays open.
+	return {
+		"mouth": bool(_doors.get("mouth_left", {}).get("open", false)),
+		"deck": bool(_doors.get("deck", {}).get("open", false)),
+	}
+
+
+func restore_door_states(data: Dictionary) -> void:
+	# M6: doors snap to their saved state instantly on Continue;
+	# the player is already standing in the saved scene, so a
+	# sliding door could close through them.
+	if data.is_empty():
+		return
+	set_mouth_open(bool(data.get("mouth", false)), true)
+	set_door_open("deck", bool(data.get("deck", false)), true)
 
 
 func reset_doors() -> void:

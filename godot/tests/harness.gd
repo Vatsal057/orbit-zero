@@ -1172,7 +1172,12 @@ func _run() -> void:
 	var reset_ok: bool = not bool(_main.get("_on_station")) and String(_main.get("_nav_target")) == "" and String(_main.get("_pending_mission")) == "" and float(_main.get("_route_cost")) == 0.0
 	_check("cycle1_session_reset", reset_ok, "station=%s nav=%s pending=%s" % [str(_main.get("_on_station")), str(_main.get("_nav_target")), str(_main.get("_pending_mission"))])
 
-	# T6: pause-style Load performs the full restore.
+	# T6: pause-style Load performs the full restore. M6: the
+	# restore returns the player to the SAVED position, so the
+	# save is taken with the player at the shuttle spawn; the
+	# assertion (spawn, credits, started) is unchanged.
+	_player.global_position = Vector3(0.0, 0.2, -0.5)
+	_player.velocity = Vector3.ZERO
 	gs.set("credits", 4242)
 	save_system.call("save_game")
 	gs.set("credits", 1)
@@ -2462,6 +2467,256 @@ func _run() -> void:
 	_check("m5_airlock_cycle_untouched", m5_air_ok, "airlock state=%s" % [str(airlock_m5.call("get_state")) if airlock_m5 != null else "?"])
 	if passage_m5 != null and passage_m5.has_method("reset_doors"):
 		passage_m5.call("reset_doors")
+
+	# --- M6: save/load through complete sessions. ---
+	# Cycle 1: a distinctive shuttle session (player transform,
+	# drift, view pitch, held/secured/stored objects, a drifting
+	# object, mission step, credits, fuel, trust, buff, EVA O2,
+	# event cooldown) is saved, mutated, then restored through
+	# the real Continue path (_start_game(false)).
+	_main.call("_start_game", true)
+	await _frames(3)
+	var m6_grab: Node = _grab
+	var m6_mount: Node3D = null
+	for node in get_nodes_in_group("secure_mount"):
+		m6_mount = node as Node3D
+		break
+	var m6_storage: Node3D = null
+	for node in get_nodes_in_group("storage"):
+		m6_storage = node as Node3D
+		break
+	# Secured object: the toolbox (not mission-critical) grabbed
+	# near a mount, secured. The secured object is identified
+	# afterwards by its state, whichever body the grab cone took.
+	var m6_secured: RigidBody3D = null
+	var m6_secured_pos: Vector3 = Vector3.ZERO
+	var m6_toolbox: RigidBody3D = null
+	for node in get_nodes_in_group("physics_object"):
+		var body: RigidBody3D = node as RigidBody3D
+		if body != null and str(body.get("object_id")) == "toolbox":
+			m6_toolbox = body
+			break
+	if m6_toolbox != null and m6_mount != null:
+		_player.global_position = m6_mount.global_position + Vector3(0, 0, 1.6)
+		_player.velocity = Vector3.ZERO
+		m6_toolbox.global_position = m6_mount.global_position + Vector3(0, 0, 0.4)
+		m6_toolbox.linear_velocity = Vector3.ZERO
+		m6_toolbox.angular_velocity = Vector3.ZERO
+		m6_toolbox.freeze = false
+		m6_toolbox.call("set_state", "loose")
+		await _frames(2, true)
+		if bool(m6_grab.call("try_grab")):
+			m6_grab.call("secure_held")
+		await _frames(5, true)
+	for node in get_nodes_in_group("physics_object"):
+		var body2: RigidBody3D = node as RigidBody3D
+		if body2 != null and str(body2.get("state")) == "secured":
+			m6_secured = body2
+			m6_secured_pos = body2.global_position
+			break
+	# Stored object: the food packet (not mission-critical, so
+	# store_held accepts it) grabbed near the locker and stored.
+	var m6_stored: RigidBody3D = null
+	var m6_food: RigidBody3D = null
+	for node in get_nodes_in_group("physics_object"):
+		var body: RigidBody3D = node as RigidBody3D
+		if body != null and str(body.get("object_id")) == "food_packet":
+			m6_food = body
+			break
+	if m6_food != null and m6_storage != null:
+		_player.global_position = m6_storage.global_position + Vector3(0, 0, 1.0)
+		_player.rotation = Vector3.ZERO
+		_player.velocity = Vector3.ZERO
+		m6_food.global_position = _player.global_position + Vector3(0, 0, -1.0)
+		m6_food.linear_velocity = Vector3.ZERO
+		m6_food.freeze = false
+		m6_food.call("set_state", "loose")
+		await _frames(2, true)
+		if bool(m6_grab.call("try_grab")):
+			m6_grab.call("store_held")
+	for node in get_nodes_in_group("physics_object"):
+		var body3: RigidBody3D = node as RigidBody3D
+		if body3 != null and str(body3.get("state")) == "stored":
+			m6_stored = body3
+			break
+	# Held object: the screwdriver placed in front of the player.
+	# The held id is read from the grab system after the grab, so
+	# the check follows whichever body the grab actually took.
+	_reset_player(Vector3(0.0, 0.2, 0.0))
+	var m6_held_id: String = ""
+	for node in get_nodes_in_group("physics_object"):
+		var body: RigidBody3D = node as RigidBody3D
+		if body != null and str(body.get("object_id")) == "screwdriver":
+			body.global_position = Vector3(0.0, 0.2, -1.2)
+			body.linear_velocity = Vector3.ZERO
+			body.angular_velocity = Vector3.ZERO
+			body.freeze = false
+			body.sleeping = false
+			break
+	if bool(m6_grab.call("try_grab")):
+		m6_held_id = str(m6_grab.call("get_held_object_id"))
+	# A drifting loose object, with a velocity the save must keep.
+	var m6_drift: RigidBody3D = null
+	for node in get_nodes_in_group("physics_object"):
+		var body: RigidBody3D = node as RigidBody3D
+		if body != null and str(body.get("object_id")) == "water_bag":
+			m6_drift = body
+			break
+	var m6_drift_pos: Vector3 = Vector3.ZERO
+	var m6_drift_vel: Vector3 = Vector3(0.4, 0.1, 0.0)
+	if m6_drift != null:
+		m6_drift_pos = Vector3(0.5, 0.5, -1.0)
+		m6_drift.global_position = m6_drift_pos
+		m6_drift.linear_velocity = m6_drift_vel
+		m6_drift.angular_velocity = Vector3(0, 0.2, 0)
+		m6_drift.sleeping = false
+	# Campaign state: one mission step, credits, fuel, trust, buff.
+	var m6_first_id: String = str(mm.call("get_current_objective").get("id", ""))
+	mm.call("complete_objective", m6_first_id)
+	gs.call("add_credits", 40)
+	gs.set("fuel", 63.0)
+	gs.call("add_trust", "reyes", 5)
+	gs.call("add_buff", "warmed_up", 3600.0)
+	# EVA: start it and drain two seconds of O2.
+	var m6_eva: Node3D = _main.get_node_or_null("EVAController")
+	var m6_anchor: Node3D = _main.get_node_or_null("TetherAnchor")
+	var m6_o2: float = -1.0
+	if m6_eva != null and m6_anchor != null:
+		m6_eva.call("prepare_suit")
+		m6_eva.call("attach_tether", m6_anchor)
+		m6_eva.call("start_eva")
+		m6_eva.call("_process", 2.0)
+		m6_o2 = float(m6_eva.get("o2"))
+	# Event cooldown: trigger one event so its cooldown must persist.
+	var m6_director: Node = root.get_node_or_null("EventDirector")
+	if m6_director != null:
+		m6_director.call("trigger_event", "debris_warning")
+	var m6_pos: Vector3 = Vector3(-1.2, 0.6, 0.8)
+	_player.global_position = m6_pos
+	_player.velocity = Vector3(0.3, 0.0, -0.4)
+	_player.rotation = Vector3(0.0, 0.7, 0.0)
+	var m6_cam: Camera3D = _player.get("camera") as Camera3D
+	if m6_cam != null:
+		m6_cam.rotation.x = -0.35
+	_player.set("_pitch", -0.35)
+	var m6_obj_count: int = get_nodes_in_group("physics_object").size()
+	var m6_ids: Array = []
+	for node in get_nodes_in_group("physics_object"):
+		m6_ids.append(str(node.get("object_id")))
+	var m6_saved: bool = bool(save_system.call("save_game"))
+	# The save file itself carries the M6 sections and velocities.
+	var m6_file_ok: bool = false
+	var m6_save_file: FileAccess = FileAccess.open(String(save_system.call("get_save_path")), FileAccess.READ)
+	if m6_save_file != null:
+		var m6_parsed: Variant = JSON.parse_string(m6_save_file.get_as_text())
+		m6_save_file.close()
+		if m6_parsed is Dictionary:
+			var m6_session: Dictionary = (m6_parsed as Dictionary).get("session_state", {})
+			var m6_event: Dictionary = (m6_parsed as Dictionary).get("event_state", {})
+			var m6_objects: Dictionary = (m6_parsed as Dictionary).get("object_states", {})
+			m6_file_ok = m6_session.has("player") and m6_session.has("grab") and m6_session.has("main") and m6_event.has("last_triggered") and str((m6_event.get("last_triggered", {}) as Dictionary).keys()).contains("debris_warning")
+			if m6_drift != null and m6_objects.has(str(m6_drift.get("object_id"))):
+				var m6_entry: Dictionary = m6_objects[str(m6_drift.get("object_id"))]
+				m6_file_ok = m6_file_ok and m6_entry.has("linear_velocity")
+	_check("m6_save_file_sections", m6_saved and m6_file_ok, "saved=%s file_ok=%s" % [str(m6_saved), str(m6_file_ok)])
+	# Mutate everything, then Continue through the real path.
+	gs.set("credits", 1)
+	gs.set("fuel", 5.0)
+	gs.call("add_trust", "reyes", -5)
+	gs.set("buffs", {})
+	mm.call("start_mission", "first_shift")
+	if m6_drift != null:
+		m6_drift.global_position = Vector3.ZERO
+		m6_drift.linear_velocity = Vector3.ZERO
+		m6_drift.angular_velocity = Vector3.ZERO
+	if m6_secured != null:
+		m6_secured.call("set_state", "loose")
+		m6_secured.freeze = false
+		m6_secured.global_position = Vector3(2.0, 2.0, 2.0)
+	if m6_stored != null:
+		m6_stored.call("on_retrieved")
+		# Prove the stored list itself is rebuilt on Continue, not
+		# carried over in memory: empty it before the load.
+		m6_grab.set("_stored", [])
+	if m6_grab.call("is_holding"):
+		m6_grab.call("release", false)
+	if m6_eva != null:
+		m6_eva.call("end_eva")
+		m6_eva.set("o2", 100.0)
+	_player.global_position = Vector3(0.0, 0.2, -0.5)
+	_player.velocity = Vector3.ZERO
+	_main.call("_start_game", false)
+	var m6_continue_ok: bool = _player.global_position.distance_to(m6_pos) < 0.05 and int(gs.get("credits")) == 190 and absf(float(gs.get("fuel")) - 63.0) < 0.01 and int(mm.call("get_objective_index")) == 1 and int(gs.call("get_trust", "reyes")) == 5 and bool(gs.call("has_buff", "warmed_up"))
+	_check("m6_continue_restores_session", m6_continue_ok, "pos=%s credits=%d fuel=%.1f index=%d trust=%d buff=%s" % [str(_player.global_position), int(gs.get("credits")), float(gs.get("fuel")), int(mm.call("get_objective_index")), int(gs.call("get_trust", "reyes")), str(bool(gs.call("has_buff", "warmed_up")))])
+	var m6_view_ok: bool = absf(_player.rotation.y - 0.7) < 0.05 and _player.velocity.distance_to(Vector3(0.3, 0.0, -0.4)) < 0.15
+	if m6_cam != null:
+		m6_view_ok = m6_view_ok and absf(m6_cam.rotation.x - (-0.35)) < 0.1
+	_check("m6_continue_view_and_drift", m6_view_ok, "yaw=%.2f vel=%s pitch=%.2f" % [_player.rotation.y, str(_player.velocity), m6_cam.rotation.x if m6_cam != null else 0.0])
+	var m6_held_ok: bool = bool(m6_grab.call("is_holding")) and str(m6_grab.call("get_held_object_id")) == m6_held_id and not m6_held_id.is_empty()
+	_check("m6_held_object_restored", m6_held_ok, "holding=%s id=%s want=%s" % [str(bool(m6_grab.call("is_holding"))), str(m6_grab.call("get_held_object_id")), m6_held_id])
+	var m6_secured_ok: bool = m6_secured != null and str(m6_secured.get("state")) == "secured" and bool(m6_secured.freeze) and m6_secured.global_position.distance_to(m6_secured_pos) < 0.4
+	_check("m6_secured_object_restored", m6_secured_ok, "state=%s freeze=%s pos=%s" % [str(m6_secured.get("state")) if m6_secured != null else "?", str(m6_secured.freeze) if m6_secured != null else "?", str(m6_secured.global_position) if m6_secured != null else "?"])
+	var m6_stored_ok: bool = m6_stored != null and str(m6_stored.get("state")) == "stored" and not bool(m6_stored.visible) and int(m6_grab.call("get_stored_count")) >= 1
+	_check("m6_stored_object_restored", m6_stored_ok, "state=%s visible=%s stored_count=%d" % [str(m6_stored.get("state")) if m6_stored != null else "?", str(m6_stored.visible) if m6_stored != null else "?", int(m6_grab.call("get_stored_count"))])
+	await _frames(3, true)
+	var m6_drift_ok: bool = m6_drift != null and m6_drift.global_position.distance_to(m6_drift_pos) < 0.3 and m6_drift.linear_velocity.distance_to(m6_drift_vel) < 0.2
+	_check("m6_drift_object_velocity", m6_drift_ok, "pos=%s vel=%s" % [str(m6_drift.global_position) if m6_drift != null else "?", str(m6_drift.linear_velocity) if m6_drift != null else "?"])
+	var m6_eva_ok: bool = m6_eva != null and str(m6_eva.get("state")) == "eva" and absf(float(m6_eva.get("o2")) - m6_o2) < 2.0
+	_check("m6_eva_o2_restored", m6_eva_ok, "state=%s o2=%.1f want=%.1f" % [str(m6_eva.get("state")) if m6_eva != null else "?", float(m6_eva.get("o2")) if m6_eva != null else -1.0, m6_o2])
+	var m6_event_ok: bool = m6_director != null and float(m6_director.call("get_cooldown", "debris_warning")) > 0.0
+	_check("m6_event_cooldown_persisted", m6_event_ok, "cooldown=%.1f" % [float(m6_director.call("get_cooldown", "debris_warning")) if m6_director != null else -1.0])
+	var m6_after_ids: Array = []
+	for node in get_nodes_in_group("physics_object"):
+		m6_after_ids.append(str(node.get("object_id")))
+	m6_after_ids.sort()
+	m6_ids.sort()
+	_check("m6_no_duplication_on_load", get_nodes_in_group("physics_object").size() == m6_obj_count and m6_after_ids == m6_ids, "count %d want %d ids_match=%s" % [get_nodes_in_group("physics_object").size(), m6_obj_count, str(m6_after_ids == m6_ids)])
+	if m6_eva != null:
+		m6_eva.call("end_eva")
+	if m6_grab.call("is_holding"):
+		m6_grab.call("release", false)
+	# Cycle 2: a station save point. Player on the deck, docked,
+	# deck hatch open: Continue must put them back on the deck
+	# with the hatch still open, not at the shuttle spawn.
+	var m6_station: Node = null
+	var m6_world: Node = _main.get_node_or_null("WorldManager")
+	if m6_world != null and m6_world.has_method("get_loaded_location"):
+		m6_station = m6_world.call("get_loaded_location", "meridian_station")
+	var m6_base: Vector3 = Vector3(0, 0, -400)
+	if m6_station is Node3D:
+		m6_base = (m6_station as Node3D).global_position
+	var m6_deck_pos: Vector3 = m6_base + Vector3(4.0, 1.0, 10.0)
+	_player.global_position = m6_deck_pos
+	_player.velocity = Vector3.ZERO
+	_player.rotation = Vector3.ZERO
+	var m6_docked: Dictionary = _main.get("_docked") as Dictionary
+	m6_docked["meridian_station"] = true
+	_main.set("_on_station", true)
+	_main.set("_station_visited", true)
+	var m6_passage: Node = _main.get("_passage") as Node
+	if m6_passage != null and m6_passage.has_method("set_door_open"):
+		m6_passage.call("set_door_open", "deck", true, true)
+	var m6_saved2: bool = bool(save_system.call("save_game"))
+	_player.global_position = Vector3(0.0, 0.2, -0.5)
+	_main.set("_on_station", false)
+	m6_docked.clear()
+	if m6_passage != null and m6_passage.has_method("reset_doors"):
+		m6_passage.call("reset_doors")
+	_main.call("_start_game", false)
+	var m6_deck_ok: bool = m6_saved2 and _player.global_position.distance_to(m6_deck_pos) < 0.05 and bool(_main.get("_on_station"))
+	var m6_door_ok: bool = m6_passage != null and bool(m6_passage.call("is_door_open", "deck"))
+	_check("m6_station_continue_on_deck", m6_deck_ok and m6_door_ok, "saved=%s pos=%s on_station=%s deck_open=%s" % [str(m6_saved2), str(_player.global_position), str(bool(_main.get("_on_station"))), str(m6_door_ok)])
+	# Pre-M6 save (no session section): Continue falls back to
+	# the shuttle spawn instead of crashing or stranding the player.
+	gs.set("credits", 777)
+	var m6_legacy_file: FileAccess = FileAccess.open(String(save_system.call("get_save_path")), FileAccess.WRITE)
+	m6_legacy_file.store_string(JSON.stringify({"version": 1, "game_state": {"credits": 777}}))
+	m6_legacy_file.close()
+	_main.call("_start_game", false)
+	_check("m6_legacy_save_falls_back_to_spawn", int(gs.get("credits")) == 777 and _player.global_position.distance_to(Vector3(0.0, 0.2, -0.5)) < 0.01, "credits=%d pos=%s" % [int(gs.get("credits")), str(_player.global_position)])
+	save_system.call("delete_save")
+	gs.call("reset_to_defaults")
+	mm.call("reset_progress")
 
 	print("[HARNESS] RESULT %d passed, %d failed" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)

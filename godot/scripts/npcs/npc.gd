@@ -186,6 +186,39 @@ func _collect_markers() -> void:
 				_markers.append(node)
 
 
+func get_session_state() -> Dictionary:
+	# M6: crew position/schedule for the save file. Trust itself
+	# lives in GameState flags and is saved with them; this is
+	# only where the crew member was standing and where they
+	# were headed on their schedule.
+	var pos: Vector3 = global_position
+	return {
+		"npc_id": npc_id,
+		"position": [pos.x, pos.y, pos.z],
+		"rotation_y": rotation.y,
+		"schedule_index": _schedule_index,
+		"schedule_timer": _schedule_timer,
+		"greeted": _greeted,
+	}
+
+
+func apply_session_state(data: Dictionary) -> void:
+	# M6: put the crew member back where they were saved, on the
+	# same schedule step. The glide target is recomputed from
+	# the schedule step so they keep walking their route.
+	if data.is_empty():
+		return
+	var pos_arr: Array = data.get("position", [])
+	if pos_arr.size() >= 3:
+		global_position = Vector3(float(pos_arr[0]), float(pos_arr[1]), float(pos_arr[2]))
+		_base_y = global_position.y
+	rotation.y = float(data.get("rotation_y", rotation.y))
+	_schedule_index = clampi(int(data.get("schedule_index", _schedule_index)), 0, maxi(0, _schedule.size() - 1)) if not _schedule.is_empty() else 0
+	_schedule_timer = float(data.get("schedule_timer", _schedule_timer))
+	_greeted = bool(data.get("greeted", _greeted))
+	_apply_schedule_pose()
+
+
 func get_schedule_state() -> String:
 	if _schedule.is_empty():
 		return "work"

@@ -229,6 +229,10 @@ func to_dict() -> Dictionary:
 		"photo_log": photo_log.duplicate(true),
 		"messages": messages.duplicate(true),
 		"shuttle_systems": shuttle_systems.duplicate(true),
+		# M6: session buffs (cabin activities, Doc 3.5) persist across
+		# quit/relaunch with their unix expiry times; expired buffs
+		# are pruned on load in from_dict().
+		"buffs": buffs.duplicate(true),
 		"settings": get_settings_dict(),
 	}
 
@@ -259,6 +263,15 @@ func from_dict(data: Dictionary) -> void:
 		photo_log = (data.get("photo_log", photo_log) as Array).duplicate(true)
 	if data.has("messages"):
 		messages = (data.get("messages", messages) as Array).duplicate(true)
+	if data.has("buffs") and data.get("buffs") is Dictionary:
+		# M6: keep only buffs whose expiry is still in the future;
+		# an expired buff must not come back on Continue.
+		var now: float = Time.get_unix_time_from_system()
+		var kept: Dictionary = {}
+		for buff_name in (data.get("buffs") as Dictionary).keys():
+			if float((data.get("buffs") as Dictionary)[buff_name]) > now:
+				kept[buff_name] = float((data.get("buffs") as Dictionary)[buff_name])
+		buffs = kept
 	if data.has("fuel"):
 		fuel = float(data.get("fuel", fuel))
 	if data.has("shuttle_systems"):

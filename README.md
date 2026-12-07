@@ -39,7 +39,7 @@ in `godot/tools/mocap_sources/` and `godot/tools/bake_mocap.py`.
 ## Status
 
 Built and checked on a Linux VM with software rendering. The shipped
-harness (`godot/tests/harness.gd`) passes 216 checks. Frame rate and the
+harness (`godot/tests/harness.gd`) passes 228 checks. Frame rate and the
 real-GPU look still need judging on a Mac with a real GPU. Multiplayer
 and VR are excluded: multiplayer is marked P3 / not MVP in the design
 docs, and VR is an open question only.

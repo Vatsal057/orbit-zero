@@ -50,6 +50,7 @@ var _prev_pull: bool = false
 
 
 func _ready() -> void:
+    add_to_group("grab_system")
     _player = get_parent() as CharacterBody3D
     if _player != null:
         _camera = _player.get_node_or_null("Camera3D") as Camera3D
@@ -81,6 +82,62 @@ func is_storage_full() -> bool:
 
 func get_held_object() -> RigidBody3D:
     return held_object
+
+
+func get_held_object_id() -> String:
+    # M6: the held object's id, for the save system. "" when empty-handed.
+    if held_object == null:
+        return ""
+    var obj_id: Variant = held_object.get("object_id")
+    return str(obj_id) if obj_id != null else ""
+
+
+func get_stored_object_ids() -> Array:
+    # M6: stored ids in store order (the same order _persist_stored
+    # writes to the GameState flag), for the save system.
+    var ids: Array = []
+    for obj in _stored:
+        var obj_id: Variant = obj.get("object_id")
+        if obj_id != null and str(obj_id) != "":
+            ids.append(str(obj_id))
+    return ids
+
+
+func restore_held_object(obj: RigidBody3D) -> bool:
+    # M6: re-grab an object that was held at save time, after the
+    # player transform has been restored. Snaps to the anchor so
+    # it does not sit at the stale pre-save anchor position.
+    if obj == null or held_object != null:
+        return false
+    _grab(obj)
+    if _anchor != null:
+        obj.global_position = _anchor.global_position
+    return held_object == obj
+
+
+func restore_stored_objects(ids: Array) -> int:
+    # M6: rebuild the stored list after a Continue. The objects
+    # themselves are already hidden/frozen by their persisted
+    # stored state; this only makes retrieve_stored() able to
+    # hand them back. Ids not found, or not actually stored, are
+    # skipped, never invented.
+    var restored: int = 0
+    for wanted_id in ids:
+        var wanted: String = str(wanted_id)
+        for node in get_tree().get_nodes_in_group("physics_object"):
+            var body: RigidBody3D = node as RigidBody3D
+            if body == null:
+                continue
+            var obj_id: Variant = body.get("object_id")
+            if obj_id == null or str(obj_id) != wanted:
+                continue
+            if _stored.has(body):
+                continue
+            var state_value: Variant = body.get("state")
+            if state_value != null and str(state_value) == "stored":
+                _stored.append(body)
+                restored += 1
+    return restored
 
 
 func _physics_process(delta: float) -> void:

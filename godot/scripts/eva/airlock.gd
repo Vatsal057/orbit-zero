@@ -16,6 +16,39 @@ var hatch_locked: bool = true
 var _timer: float = 0.0
 
 
+func _ready() -> void:
+	add_to_group("airlock")
+
+
+func get_session_state() -> Dictionary:
+	# M6: airlock cycle state for the save file.
+	return {"state": state, "hatch_locked": hatch_locked}
+
+
+func restore_session_state(data: Dictionary) -> void:
+	# M6: stable states restore exactly. A mid-cycle state
+	# (depressurising/repressurising) restarts its full cycle
+	# rather than jumping to the end: the cycle is short, and
+	# skipping it could open a hatch into vacuum.
+	if data.is_empty():
+		return
+	var saved: String = String(data.get("state", state))
+	if saved == "pressurised" or saved == "vacuum":
+		state = saved
+		_timer = 0.0
+	elif saved == "depressurising":
+		state = saved
+		_timer = DEPRESSURISE_S
+	elif saved == "repressurising":
+		state = saved
+		_timer = REPRESSURISE_S
+	else:
+		return
+	hatch_locked = bool(data.get("hatch_locked", true))
+	if state == "vacuum" and not hatch_locked:
+		hatch_locked = false
+
+
 func _process(delta: float) -> void:
 	if state == "depressurising" or state == "repressurising":
 		_timer -= delta
