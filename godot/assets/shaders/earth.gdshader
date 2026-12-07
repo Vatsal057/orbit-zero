@@ -12,6 +12,10 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 // island landmasses, broken cloud cover (two multiplied scales), and
 // a thinner, softer atmosphere rim. No single blobby continent, no
 // single cloud blob.
+// M1: finer coastline detail (ridged high-frequency term, sharper
+// land threshold), elevation-graded land colour instead of one
+// mustard tone, shallow coastal shelf, and stretched, thinner
+// cloud streaks so clouds no longer sit as one white patch.
 
 uniform vec3 sun_direction : source_color = vec3(0.35, 0.45, -0.82);
 uniform float cloud_speed : hint_range(0.0, 0.05) = 0.008;
@@ -69,12 +73,16 @@ void fragment() {
 		fbm(dir * 2.0),
 		fbm(dir * 2.0 + vec3(4.1, 1.3, 7.7)),
 		fbm(dir * 2.0 + vec3(8.9, 3.5, 2.2))) - 0.5;
-	vec3 warped = dir * 3.0 + warp * 1.1;
-	float field = fbm(warped) * 0.60
-		+ fbm(dir * 9.0 + vec3(5.0)) * 0.25
-		+ fbm(dir * 18.0 + vec3(9.0)) * 0.15;
-	float land_mask = smoothstep(0.505, 0.525, field);
-	float coast = smoothstep(0.49, 0.51, field) - smoothstep(0.525, 0.55, field);
+	vec3 warped = dir * 3.0 + warp * 1.35;
+	// Ridged detail: folds the coastline into bays, peninsulas and
+	// fjord-like notches instead of smooth rounded blobs.
+	float ridge = 1.0 - abs(2.0 * fbm(dir * 24.0 + vec3(3.0, 7.0, 1.0)) - 1.0);
+	float field = fbm(warped) * 0.45
+		+ fbm(dir * 10.0 + vec3(5.0)) * 0.30
+		+ fbm(dir * 22.0 + vec3(9.0)) * 0.19
+		+ ridge * 0.06;
+	float land_mask = smoothstep(0.505, 0.516, field);
+	float coast = smoothstep(0.49, 0.505, field) - smoothstep(0.516, 0.54, field);
 	// Separate island landmasses: an independent high-frequency field
 	// that only shows where the main field is ocean.
 	float isl = fbm(dir * 16.0 + vec3(21.0, 3.0, 13.0));
@@ -84,13 +92,17 @@ void fragment() {
 	// Ocean: deeper, more saturated blue with subtle variation; land:
 	// muted green/brown with more contrast between the two.
 	vec3 ocean = mix(vec3(0.008, 0.05, 0.14), vec3(0.02, 0.11, 0.26), field);
-	vec3 land_a = vec3(0.10, 0.14, 0.06);
-	vec3 land_b = vec3(0.23, 0.19, 0.11);
-	vec3 land = mix(land_a, land_b, fbm(dir * 5.0 + vec3(11.0)));
+	// Shallow shelf just offshore: a lighter teal rim at the coast.
+	ocean = mix(ocean, vec3(0.05, 0.20, 0.27), coast * 0.7);
+	// Land graded by elevation: green lowlands, brown high ground,
+	// pale rock at the highest elevations. No single mustard tone.
+	float elev = fbm(dir * 6.0 + vec3(11.0));
+	vec3 land = mix(vec3(0.07, 0.13, 0.05), vec3(0.20, 0.16, 0.10), smoothstep(0.35, 0.65, elev));
+	land = mix(land, vec3(0.30, 0.26, 0.21), smoothstep(0.68, 0.85, elev));
 	// Deserts / dry bands near the tropics, restrained.
-	float dry = smoothstep(0.55, 0.75, fbm(dir * 3.0 + vec3(7.0)))
+	float dry = smoothstep(0.60, 0.78, fbm(dir * 3.0 + vec3(7.0)))
 		* smoothstep(0.55, 0.25, abs(dir.y));
-	land = mix(land, vec3(0.32, 0.26, 0.16), dry * 0.6);
+	land = mix(land, vec3(0.30, 0.25, 0.17), dry * 0.35);
 	vec3 albedo = mix(ocean, land, land_mask);
 	albedo = mix(albedo, vec3(0.16, 0.19, 0.14), coast * 0.5);
 
@@ -101,17 +113,20 @@ void fragment() {
 	// Clouds: two multiplied scales so cover breaks into separate
 	// patches and swirls instead of one blob; coverage reduced so
 	// oceans and land stay visible through the window.
-	vec3 cloud_p = dir * 3.4 + vec3(TIME * cloud_speed, 0.0, TIME * cloud_speed * 0.4);
-	float cloud_a = smoothstep(0.56, 0.72, fbm(cloud_p));
-	float cloud_b = smoothstep(0.52, 0.74, fbm(cloud_p * 2.3 + vec3(13.0, 5.0, 7.0)));
-	float cloud = cloud_a * cloud_b;
+	// Stretched along longitude so clouds form streaks and swirls,
+	// thinner overall, broken by a high-frequency term.
+	vec3 cloud_p = dir * vec3(4.4, 2.4, 4.4) + vec3(TIME * cloud_speed, 0.0, TIME * cloud_speed * 0.4);
+	float cloud_a = smoothstep(0.58, 0.74, fbm(cloud_p));
+	float cloud_b = smoothstep(0.55, 0.76, fbm(cloud_p * 2.3 + vec3(13.0, 5.0, 7.0)));
+	float cloud_break = fbm(dir * 26.0 + vec3(2.0, 9.0, 4.0));
+	float cloud = cloud_a * cloud_b * (0.45 + 0.55 * smoothstep(0.35, 0.65, cloud_break));
 	cloud *= 0.75 + 0.25 * smoothstep(0.3, 0.0, abs(dir.y - 0.25));
 	vec3 cloud_col = vec3(0.86, 0.88, 0.90);
-	albedo = mix(albedo, cloud_col, cloud * 0.62);
+	albedo = mix(albedo, cloud_col, cloud * 0.48);
 
 	// Day / night terminator.
 	vec3 n = normalize(v_world_normal);
-	float day = smoothstep(-0.08, 0.25, dot(n, sun));
+	float day = smoothstep(-0.15, 0.30, dot(n, sun));
 	vec3 day_col = albedo * (0.12 + 1.05 * day);
 	// Slight warm tint near the terminator (sunrise/sunset limb).
 	float terminator = exp(-abs(dot(n, sun)) * 9.0);
@@ -119,7 +134,10 @@ void fragment() {
 
 	// Night-side city lights: speckle only on land, only at night.
 	float speckle = step(0.985, hash13(floor(dir * 220.0)));
-	float city = speckle * land_mask * (1.0 - ice) * (1.0 - day);
+	// City lights only resolve near the planet; from station range
+	// they speckled the whole disc. VERTEX is view-space here.
+	float city_fade = smoothstep(150.0, 90.0, length(VERTEX));
+	float city = speckle * land_mask * (1.0 - ice) * (1.0 - day) * city_fade;
 	vec3 night_col = albedo * 0.02 + vec3(1.0, 0.72, 0.38) * city * city_light_strength;
 	vec3 col = mix(night_col, day_col, day);
 	col = mix(col, cloud_col * (0.05 + 0.9 * day), cloud * 0.35 * (1.0 - day * 0.4));

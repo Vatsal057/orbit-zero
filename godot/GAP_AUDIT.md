@@ -1488,3 +1488,49 @@ the suit face stays subtle at conversation distance. Nothing here
 is judged realistic. Frame rate and the Forward+ look on a real
 GPU can only be judged by Vatsal on his Mac; macOS and Windows
 exports remain untested on this VM.
+
+## After Milestone M1 (art pipeline), 7 Dec 2026
+
+M1 replaced the art pipeline only: regenerated procedural PBR
+textures (no long diagonal scratches), finer Earth shader detail,
+a runtime detail builder (`scripts/world/art_detail.gd`) adding
+visual-only layered geometry to every location, slimmer suit
+packs with an opaque helmet shell so the face sits in its
+opening, and lighting trims. No gameplay system, mission,
+control, collider, interactable, NPC marker, or mission object
+was changed; no node was moved. The Bandai BVH data is untouched.
+
+No requirement row changed status in this milestone. Row
+15.1/15.2 stays Partial (distinct station interiors in the
+plural and straps are still only partly covered; the social deck
+interior gained furniture, vents, and props but remains one
+interior). Row 15.6 stays Partial (no cinematic moments).
+Audio rows 15.4/15.5 are untouched by M1.
+
+Counts: a mechanical recount of the audit-body tables in this
+file (Docs 01-18 plus the exclusions table, lines 40-337,
+counting every row that carries a status cell) gives 167 status
+cells: Implemented 71, Partial 82, Missing 10, Excluded 3,
+Not verified here 1. That does not match the curated figure
+carried in earlier sections (136 rows: 112 Implemented, 16
+Partial, 2 Missing, 6 Excluded), because the row set the
+curated figure counts was never defined in the file and the
+audit body has grown sub-rows since. The headline counts were
+therefore left unchanged by M1 rather than overwritten with a
+differently-defined recount; reconciling the two counts is open
+work for a later audit pass, not an M1 art decision.
+
+Re-verification (7 Dec 2026): harness 166 passed, 0 failed
+(157 before M1 + 9 new M1 checks, no existing check deleted or
+weakened); headless import exit 0, 0 script/parse errors; 15
+screenshots re-rendered under Xvfb/OpenGL3 and viewed by the M1
+agent (first render exposed a floating foil band and bus boxes
+at the satellite worksite, a two-tone hauler hull, and a
+skin-coloured-ball helmet; all three were fixed and the shots
+re-rendered and re-viewed). Linux export rebuilt with the
+existing preset and smoke-launched under Xvfb (sizes in
+MILESTONES.md / the M1 report). Not played through; frame rate
+and the Forward+ look can only be judged by Vatsal on his Mac.
+macOS/Windows presets remain untested. Visuals remain
+toy-like in places; see MILESTONES.md for the shot-by-shot
+limits.

@@ -23,6 +23,7 @@ const PhotoCaptureScript: GDScript = preload("res://scripts/ui/photo_capture.gd"
 const NpcScene: PackedScene = preload("res://scenes/npc/npc.tscn")
 const SuitRigScene: PackedScene = preload("res://scenes/npc/suit_rig.tscn")
 const ArmScene: PackedScene = preload("res://scenes/robotic_arm.tscn")
+const ArtDetailScript: GDScript = preload("res://scripts/world/art_detail.gd")
 
 const SPAWN_POS: Vector3 = Vector3(0.0, 0.2, -0.5)
 const AIRLOCK_POS: Vector3 = Vector3(3.0, 0.0, 1.0)
@@ -109,6 +110,9 @@ func _ready() -> void:
 	add_child(_world)
 	for location_id in ["meridian_station", "kestrel_hauler", "satellite_worksite", "debris_field", "derelict", "work_platform"]:
 		_world.load_location(location_id)
+	# M1 art detail: visual-only layered geometry/materials, applied
+	# after every location is loaded, before NPCs are spawned.
+	ArtDetailScript.apply(self)
 	_spawn_npcs()
 	_spawner = SpawnerScript.new()
 	_spawner.name = "ObjectSpawner"

@@ -1,0 +1,174 @@
+# Milestones — ORBIT ZERO (Godot 4.7.2)
+
+Milestones M1–M8 are done one at a time, in order, each verified and
+pushed on its own. This file records what each milestone changed,
+the evidence that was actually run, and the limits that remain.
+Nothing here calls the game realistic or finished.
+
+## M1 — Art pipeline: replace primitive-looking geometry / art (7 Dec 2026)
+
+Scope (from the milestone brief): a consistent spacecraft art
+direction across the shuttle interior, flight deck, station deck,
+satellite worksite, and suits. Layered geometry, believable
+proportions, detailed PBR materials, proper lighting. No gameplay
+systems, missions, or controls changed. No new locations or
+missions. Multiplayer and VR stay excluded. No downloaded models,
+textures, or animations. The Bandai BVH mocap data was not touched.
+
+Art direction (Doc 15.1–15.3): grounded, cinematic, tactile.
+Restrained colours, practical spacecraft materials, no neon.
+Walls read as panels with fasteners, vents, ribs and cable runs;
+exteriors read as structure with pods, trusses, guides and beacons;
+suits read as layered equipment (shell, tanks, gauges, cuffs,
+straps) rather than one flat colour per part.
+
+### What changed (files)
+
+- `tools/generate_textures.py` — regenerated all procedural PBR
+  textures. The old `scratches()` drew long high-contrast diagonal
+  dashes into the albedo AND the height map, which is why walls
+  showed floating white/black streaks. It now draws short (4–12 px),
+  axis-aligned, low-contrast scuffs, albedo only. `hull_worn` is a
+  finer 4×4 welded-plate grid with square fasteners; `hull_painted`
+  keeps its 6×6 panel grid with softer seams; normals are softer
+  (strength 1.0 instead of 2.0). Two new texture sets:
+  `solar_cell` (cell grid with bus lines) and `foil_gold`
+  (crinkled gold insulation foil).
+- `godot/assets/textures/*.png` — regenerated PNGs from the script
+  above (36 files; no downloaded assets). New: `solar_cell_*`,
+  `foil_gold_*` (each albedo + roughness + normal). The Godot
+  `.import` files for the new textures are generated on import.
+- `godot/assets/shaders/earth.gdshader` — finer coastlines
+  (ridged high-frequency term, sharper land threshold), land
+  graded by elevation (green lowlands, brown high ground, pale
+  rock) instead of one mustard tone, a shallow coastal shelf,
+  stretched thinner cloud streaks broken by a high-frequency
+  term, softer terminator, and city lights faded out with
+  distance so they no longer speckle the whole disc from
+  station range.
+- `godot/scripts/materials/materials.gd` — `hull_painted` /
+  `hull_worn` now tile 2× with lower metallic (0.12 / 0.25) and
+  softer normals (0.5); `metal_floor` metallic 0.70. New:
+  `solar_cell()`, `foil_gold()`, `suit_shell()` (textured suit
+  weave), `flat()` / `emissive()` cached detail materials, and
+  `hull_worn_cargo()` (near-zero metallic for the hauler hull,
+  which mirrored the sky into a hard dark-blue/beige split).
+- `godot/scripts/world/art_detail.gd` (new) — runtime detail
+  builder, applied once from `scripts/main.gd` after every
+  location loads. It adds visual-only `M1_*` MeshInstance3D
+  children (no collision, no groups except the `m1_detail` count
+  group, no node moves): wall vents/ribs/equipment panels/cable
+  runs and ceiling light fixtures in the shuttle; console
+  buttons/knobs as children of the sloped console tops; fabric
+  back pads (front and rear) on the seat backs; bay tank, guide
+  rails and rack netting; station ring habitat pods and truss
+  segments, module face panels, docking-port guides/beacons,
+  deck table props, seat backs/cushions, console screen content
+  bars, hatch wheel, ceiling beams; cargo hull bands, spine/keel,
+  container corrugation, nose ring/guides/beacon, nozzle liners;
+  satellite work deck under the EVA worker, foil blanket on the
+  bus, dish feed/struts; denser debris wreckage cluster with
+  mast/cable/beacon; derelict breach ribs/cable/foil; work
+  platform hoop struts, deck rails, console bars, under-deck
+  braces. Solar arrays (station, hauler, satellite) now use the
+  `solar_cell` texture. One cool fill light each at the station
+  exterior, hauler, debris field, derelict and work platform, and
+  one warm fill in the shuttle middeck bunk corner. Existing
+  nodes were not moved, except no node at all: the EVA tether,
+  foothold plate, robotic arm, NPC markers, mission objects and
+  all colliders keep their exact positions.
+- `godot/scripts/npcs/suit_rig.gd` + `godot/scenes/npc/suit_rig.tscn`
+  — suits: chest pack slimmed (0.28→0.22 m wide) and returned
+  to the grey pack material (it was coloured with the crew
+  accent, which made it read as an orange signboard); backpack
+  slimmed (0.44→0.38 m) with two oxygen tanks and a handle;
+  patch backing slimmed and labels smaller so role words fit;
+  helmet shell made opaque white and shifted slightly back so
+  the face sits in its opening (it previously showed through a
+  tinted sphere as a skin-coloured ball); visor kept as the
+  translucent gold visor the harness requires (alpha 0.38) with
+  less gold emission wash; eyes larger and proud of the head,
+  nose/brows added; textured suit shell on torso and limbs;
+  chest gauge/status lights/dial, shoulder pads, elbow rings,
+  cuffs, finger blocks, knee pads, boot toes/soles, hip pouches.
+  No pivots, animation tracks, or colliders touched; the mocap
+  clips and the Bandai data are untouched.
+- `godot/scenes/shuttle_interior.tscn` — lighting only: flight
+  deck omni 1.4→1.15, payload bay omni 1.8→1.5, ambient energy
+  0.35→0.45. No node moved.
+- `godot/scenes/world/station.tscn` — light-strip emission
+  1.6→1.2 (less blown-out). No node moved.
+- `godot/tests/harness.gd` — 9 new M1 checks, no existing check
+  deleted or weakened (see Evidence).
+
+### Evidence (all run by the M1 agent, 7 Dec 2026)
+
+- Headless import: exit 0, 0 script/parse errors
+  (`Godot_v4.7.2-stable_linux.x86_64 --headless --import`).
+- Harness: **166 passed, 0 failed** (157 before M1 + 9 new:
+  `m1_detail_nodes_present`, `m1_detail_every_location`,
+  `m1_materials_textured`, `m1_suit_packs_slim`,
+  `m1_chest_pack_not_accent`, `m1_earth_fine_detail`,
+  `m1_texture_no_bright_dashes`, `m1_station_ring_pods`,
+  `m1_worksite_deck`).
+- Screenshots: `tools/render_shots.gd` re-run under Xvfb /
+  OpenGL3 three times, all 15 shots err=0 each time (7 in
+  `verification/`, 8 in `council/fixC/`), every shot in the
+  first two renders viewed by the M1 agent, and the fixed
+  shots (helmet, EVA worksite, cargo, station approach)
+  re-viewed in the final render. The first render exposed
+  three M1 regressions, which were fixed and re-rendered: a
+  gold foil band and two bus-face boxes floated off the
+  satellite bus (removed), the hauler hull still split
+  two-tone (reduced with the near-matte hull material and a
+  stronger warm fill light above the hull; a sun/earthshine
+  terminator across the cylinder remains, and is physically
+  plausible), and the helmet still read as a skin-coloured
+  ball (fixed with the opaque shell). The second render
+  confirmed the helmet and EVA fixes; the third confirmed
+  the cargo fill and the Earth city-light distance fade.
+- Linux export: rebuilt with the existing preset and
+  smoke-launched under Xvfb. Binary 73,519,416 bytes,
+  `orbit-zero.pck` 2,736,576 bytes (7 Dec 2026). The export
+  ran 25 seconds under Xvfb without crashing (audio warnings
+  only, no GPU on the VM), stopped by timeout; it was not
+  played through, and macOS/Windows presets remain untested.
+
+### Remaining limits (seen in the M1 agent's own screenshot check)
+
+- Still toy-like overall: primitive-based geometry, capsule
+  limbs, ball gloves, boxy seats and modules. Nothing here is
+  judged realistic; only Vatsal on his Mac with a real GPU can
+  judge the Forward+ look and frame rate.
+- Earth: continents are now multiple and elevation-graded, but
+  coastlines are still procedural noise, not recognisable
+  geography; faint horizontal shader banding is visible in the
+  close-up under software rendering; clouds are now very thin.
+- Station: from the approach angle the ring still dominates
+  and the modules still read as beige boxes; the camera-facing
+  side is dark. Ring pods and lit windows help; the silhouette
+  is still simple.
+- Suits: the face is a hint (eyes/brows/mouth under the gold
+  visor), not a readable face at conversation distance; limbs
+  are still capsules and gloves are still balls. Astronaut
+  fidelity (faces, hands, walk) belongs to M2.
+- Flight deck: seat backs are still flat slabs from behind
+  (fabric pads help from the front); the NAV/SYSTEMS screen
+  text is still clipped at the edges (pre-existing screen
+  rendering, not M1 scope); Earth still sits low/small in the
+  window from the pilot seat.
+- Cargo vehicle: the hull split is reduced but the cylinder
+  is still a smooth tube with flat containers; the end-on view
+  is better (nose ring, guides, beacon) but still simple.
+- EVA worksite: the worker now stands on a visible work deck
+  over the panel, which reads better from the close-up angle
+  but still overlaps the solar panel in plan view; the bus is
+  still a plain cylinder with a foil cap.
+- GAP_AUDIT.md: M1 changed no requirement status. Doc 15.1/15.2
+  stays Partial (distinct station interiors in the plural, and
+  straps, are still only partly covered) and 15.6 stays Partial
+  (no cinematic moments). A mechanical recount of the audit
+  body's status cells gives 167 cells, not the curated 136-row
+  figure carried in the audit; the headline counts were left
+  unchanged rather than overwritten with a differently-defined
+  recount. See the "After Milestone M1" appendix in GAP_AUDIT.md.

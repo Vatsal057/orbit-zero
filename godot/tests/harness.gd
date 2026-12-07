@@ -1815,6 +1815,81 @@ func _run() -> void:
 		nb1_labels_ok = lab_airlock.global_transform.basis.z.dot(Vector3(-1, 0, 0)) > 0.9 and lab_pressure.global_transform.basis.z.dot(Vector3(-1, 0, 0)) > 0.9 and lab_rack.global_transform.basis.z.dot(Vector3(-1, 0, 0)) > 0.9 and lab_arm.global_transform.basis.z.dot(Vector3(0, 0, -1)) > 0.9 and lab_bay.global_transform.basis.z.dot(Vector3(0, 0, -1)) > 0.9 and lab_comms.global_transform.basis.z.dot(Vector3(-1, 0, 0)) > 0.9
 	_check("cycle2_nb1_labels_face_player", nb1_labels_ok, "a flipped label does not face the player side")
 
+
+	# M1 art pipeline: detail geometry present in every location,
+	# textured PBR materials, slim suit packs, finer Earth shader,
+	# and wall textures without the old bright-dash motif.
+	var m1_detail_n: int = 0
+	if _main != null:
+		m1_detail_n = get_nodes_in_group("m1_detail").size()
+	_check("m1_detail_nodes_present", m1_detail_n >= 120, "detail nodes=%d" % m1_detail_n)
+	var m1_loc_ok: bool = true
+	var world_m1: Node = _main.get_node_or_null("WorldManager") if _main != null else null
+	if world_m1 != null and world_m1.has_method("get_loaded_location"):
+		for loc_id_m1 in ["meridian_station", "kestrel_hauler", "satellite_worksite", "debris_field", "derelict", "work_platform"]:
+			var loc_m1: Node = world_m1.call("get_loaded_location", loc_id_m1) as Node
+			if loc_m1 == null or loc_m1.find_children("M1*", "MeshInstance3D", true, false).is_empty():
+				m1_loc_ok = false
+	var shuttle_m1: Node = _main.find_child("ShuttleInterior", true, false) if _main != null else null
+	if shuttle_m1 == null or shuttle_m1.find_children("M1*", "MeshInstance3D", true, false).is_empty():
+		m1_loc_ok = false
+	_check("m1_detail_every_location", m1_loc_ok, "a location has no M1 detail nodes")
+	var solar_mat: StandardMaterial3D = OZMaterials.solar_cell()
+	var foil_mat: StandardMaterial3D = OZMaterials.foil_gold()
+	var shell_mat: StandardMaterial3D = OZMaterials.suit_shell()
+	var painted_mat: StandardMaterial3D = OZMaterials.hull_painted()
+	var m1_mat_ok: bool = solar_mat.albedo_texture != null and solar_mat.roughness_texture != null and solar_mat.normal_texture != null and foil_mat.albedo_texture != null and shell_mat.albedo_texture != null and painted_mat.uv1_scale.x >= 1.9 and painted_mat.normal_scale <= 0.6
+	_check("m1_materials_textured", m1_mat_ok, "solar/foil/shell missing maps or painted UV/normal wrong")
+	var m1_suit_ok: bool = false
+	var m1_pack_ok: bool = false
+	for npc_m1 in get_nodes_in_group("npc"):
+		var rig_m1: Node = (npc_m1 as Node).get_node_or_null("SuitRig")
+		if rig_m1 == null:
+			continue
+		var pack_mi: MeshInstance3D = rig_m1.find_child("ChestPack", true, false) as MeshInstance3D
+		var pack2_mi: MeshInstance3D = rig_m1.find_child("Backpack", true, false) as MeshInstance3D
+		if pack_mi != null and pack_mi.mesh is BoxMesh and pack2_mi != null and pack2_mi.mesh is BoxMesh:
+			m1_suit_ok = (pack_mi.mesh as BoxMesh).size.x <= 0.24 and (pack2_mi.mesh as BoxMesh).size.x <= 0.40
+			var pm: Material = pack_mi.get_surface_override_material(0)
+			if pm is StandardMaterial3D:
+				m1_pack_ok = (pm as StandardMaterial3D).albedo_color.r < 0.7
+		break
+	_check("m1_suit_packs_slim", m1_suit_ok, "chest/backpack still signboard-sized")
+	_check("m1_chest_pack_not_accent", m1_pack_ok, "chest pack still uses the accent signboard colour")
+	var m1_earth_ok: bool = false
+	var m1_earth_file: FileAccess = FileAccess.open("res://assets/shaders/earth.gdshader", FileAccess.READ)
+	if m1_earth_file != null:
+		var m1_earth_src: String = m1_earth_file.get_as_text()
+		m1_earth_file.close()
+		m1_earth_ok = m1_earth_src.contains("ridge") and m1_earth_src.contains("cloud_break") and m1_earth_src.contains("Shallow shelf")
+	_check("m1_earth_fine_detail", m1_earth_ok, "Earth shader lacks M1 ridge/cloud/shelf detail")
+	var m1_tex_ok: bool = false
+	var m1_tex: Texture2D = load("res://assets/textures/hull_worn_albedo.png") as Texture2D
+	if m1_tex != null:
+		var m1_img: Image = m1_tex.get_image()
+		if m1_img != null:
+			var bright: int = 0
+			for sy in range(0, 512, 4):
+				for sx in range(0, 512, 4):
+					var px: Color = m1_img.get_pixel(sx, sy)
+					if px.r > 0.78 and px.g > 0.78:
+						bright += 1
+			m1_tex_ok = bright < 200
+	_check("m1_texture_no_bright_dashes", m1_tex_ok, "hull_worn still carries bright dash pixels")
+	var m1_pod_ok: bool = false
+	var m1_deck_ok: bool = false
+	if world_m1 != null and world_m1.has_method("get_loaded_location"):
+		var st_m1: Node = world_m1.call("get_loaded_location", "meridian_station") as Node
+		if st_m1 != null:
+			m1_pod_ok = st_m1.find_child("M1RingPod0", true, false) != null and st_m1.find_child("M1RingTruss0", true, false) != null
+		var ws_m1: Node = world_m1.call("get_loaded_location", "satellite_worksite") as Node
+		if ws_m1 != null:
+			var deck_mi: MeshInstance3D = ws_m1.find_child("M1WorkDeck", true, false) as MeshInstance3D
+			if deck_mi != null and deck_mi.mesh is BoxMesh:
+				m1_deck_ok = absf(deck_mi.position.y - 0.18) < 0.01 and (deck_mi.mesh as BoxMesh).size.y <= 0.09
+	_check("m1_station_ring_pods", m1_pod_ok, "ring pods/truss missing")
+	_check("m1_worksite_deck", m1_deck_ok, "work deck under the EVA worker missing or wrong height")
+
 	print("[HARNESS] RESULT %d passed, %d failed" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
 

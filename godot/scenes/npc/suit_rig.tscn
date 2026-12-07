@@ -29,13 +29,12 @@ roughness = 0.12
 transparency = 1
 emission_enabled = true
 emission = Color(0.35, 0.22, 0.06, 1)
-emission_energy_multiplier = 0.35
+emission_energy_multiplier = 0.15
 
 [sub_resource type="StandardMaterial3D" id="mat_helmet"]
-albedo_color = Color(0.6, 0.75, 0.85, 0.35)
+albedo_color = Color(0.88, 0.88, 0.86, 1)
 metallic = 0.1
-roughness = 0.1
-transparency = 1
+roughness = 0.35
 
 [sub_resource type="StandardMaterial3D" id="mat_skin"]
 albedo_color = Color(0.65, 0.5, 0.4, 1)
@@ -88,7 +87,7 @@ size = Vector3(0.1, 0.05, 0.02)
 size = Vector3(0.04, 0.02, 0.015)
 
 [sub_resource type="BoxMesh" id="mesh_patchback"]
-size = Vector3(0.32, 0.11, 0.015)
+size = Vector3(0.24, 0.09, 0.015)
 
 [sub_resource type="BoxMesh" id="mesh_belt"]
 size = Vector3(0.56, 0.06, 0.36)
@@ -109,7 +108,7 @@ inner_radius = 0.12
 outer_radius = 0.155
 
 [sub_resource type="BoxMesh" id="mesh_eye"]
-size = Vector3(0.04, 0.028, 0.02)
+size = Vector3(0.05, 0.034, 0.02)
 
 [sub_resource type="BoxMesh" id="mesh_backstripe"]
 size = Vector3(0.46, 0.08, 0.02)
@@ -121,10 +120,10 @@ size = Vector3(0.05, 0.02, 0.28)
 size = Vector3(0.54, 0.62, 0.34)
 
 [sub_resource type="BoxMesh" id="mesh_chestpack"]
-size = Vector3(0.28, 0.18, 0.05)
+size = Vector3(0.22, 0.14, 0.04)
 
 [sub_resource type="BoxMesh" id="mesh_backpack"]
-size = Vector3(0.44, 0.52, 0.16)
+size = Vector3(0.38, 0.46, 0.13)
 
 [sub_resource type="BoxMesh" id="mesh_stripe"]
 size = Vector3(0.56, 0.08, 0.36)
@@ -183,12 +182,12 @@ mesh = SubResource("mesh_torso")
 surface_material_override/0 = SubResource("mat_suit")
 
 [node name="ChestPack" type="MeshInstance3D" parent="Hips/TorsoPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, -0.185)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, -0.18)
 mesh = SubResource("mesh_chestpack")
-surface_material_override/0 = SubResource("mat_accent")
+surface_material_override/0 = SubResource("mat_pack")
 
 [node name="Backpack" type="MeshInstance3D" parent="Hips/TorsoPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0.26)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0.245)
 mesh = SubResource("mesh_backpack")
 surface_material_override/0 = SubResource("mat_pack")
 
@@ -200,7 +199,7 @@ surface_material_override/0 = SubResource("mat_accent")
 [node name="PatchLabel" type="Label3D" parent="Hips/TorsoPivot"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.18, -0.196)
 text = "OZ"
-pixel_size = 0.0012
+pixel_size = 0.0010
 font_size = 48
 modulate = Color(0.95, 0.95, 0.95, 1)
 outline_size = 4
@@ -214,7 +213,7 @@ mesh = SubResource("mesh_head")
 surface_material_override/0 = SubResource("mat_skin")
 
 [node name="Helmet" type="MeshInstance3D" parent="Hips/HeadPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+transform = Transform3D(0.98, 0, 0, 0, 0.98, 0, 0, 0, 0.86, 0, 0.07, 0.028)
 mesh = SubResource("mesh_helmet")
 surface_material_override/0 = SubResource("mat_helmet")
 
@@ -367,7 +366,7 @@ surface_material_override/0 = SubResource("mat_dark")
 [node name="BackPatchLabel" type="Label3D" parent="Hips/TorsoPivot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.357)
 text = "OZ"
-pixel_size = 0.0012
+pixel_size = 0.0010
 font_size = 48
 modulate = Color(0.95, 0.95, 0.95, 1)
 outline_size = 4
@@ -393,12 +392,12 @@ mesh = SubResource("mesh_helmetstripe")
 surface_material_override/0 = SubResource("mat_accent")
 
 [node name="FaceEyeL" type="MeshInstance3D" parent="Hips/HeadPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.09, -0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.09, -0.155)
 mesh = SubResource("mesh_eye")
 surface_material_override/0 = SubResource("mat_dark")
 
 [node name="FaceEyeR" type="MeshInstance3D" parent="Hips/HeadPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.09, -0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.09, -0.155)
 mesh = SubResource("mesh_eye")
 surface_material_override/0 = SubResource("mat_dark")
 
@@ -453,6 +452,6 @@ mesh = SubResource("mesh_knee_sphere")
 surface_material_override/0 = SubResource("mat_joint")
 
 [node name="FaceMouth" type="MeshInstance3D" parent="Hips/HeadPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, -0.148)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, -0.152)
 mesh = SubResource("mesh_mouth")
 surface_material_override/0 = SubResource("mat_dark")

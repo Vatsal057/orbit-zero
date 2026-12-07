@@ -263,6 +263,33 @@ NB-2, NB-3, and V22 cases were driven on a scratch copy under Xvfb;
 proof screenshots in `council/fixD/`. The renders still show flat
 toy-like geometry; nothing here is judged realistic.
 
+Verification after this pass (Milestone M1, art pipeline,
+7 Dec 2026), same commands as before: headless import exit 0,
+0 script/parse errors; harness 166 passed, 0 failed (157 before
+M1 plus 9 new M1 checks; no existing check deleted or
+weakened). The art pipeline was replaced procedurally with no
+downloaded assets: regenerated PBR textures (short low-contrast
+scuffs instead of long diagonal dashes, finer hull plate grid,
+new solar-cell and gold-foil texture sets), finer Earth shader
+detail (elevation-graded land, thinner broken clouds, coastal
+shelf, distance-faded city lights), a runtime detail builder
+(`scripts/world/art_detail.gd`) adding visual-only layered
+geometry to every location (vents, ribs, panels, cable runs,
+light fixtures, ring pods and trusses, deck props, console
+content, hull bands, work deck), slimmer suit packs with an
+opaque helmet shell so the face sits in its opening, and
+lighting trims. All 15 screenshots (7 in `verification/`, 8 in
+`council/fixC/`) were re-rendered under Xvfb/OpenGL3 and viewed
+by the M1 agent; the first render exposed a floating foil band
+and bus boxes at the satellite worksite, a two-tone hauler hull,
+and a skin-coloured-ball helmet, all fixed and re-rendered.
+What still looks toy-like: primitive geometry, capsule limbs,
+ball gloves, a procedural Earth with no recognisable geography,
+and a station silhouette that still reads as boxes plus a ring.
+Frame rate and the Forward+ look on a real GPU remain for
+Vatsal to judge on his Mac. See `MILESTONES.md` for the M1
+record and remaining limits.
+
 ## What was verified on the build machine
 
 Godot 4.7.2-stable, headless, on a Linux VM with no GPU. Verified
@@ -273,11 +300,12 @@ implementation:
   Command: `tools/Godot_v4.7.2-stable_linux.x86_64 --headless --import
   --quit --path godot`, run from `orbit-zero-game/`. Re-run after Phase 2
   with the same result.
-- A shipped harness, `tests/harness.gd`, runs 157 checks, 0 failures
+- A shipped harness, `tests/harness.gd`, runs 166 checks, 0 failures
   (115 Cycle 1 checks plus 13 Cycle 2 UI checks plus 14 Cycle 3
-  visual checks plus 15 second-cycle checks; the current count as
-  re-measured 7 Dec 2026 — the Cycle 1 section below keeps its own
-  115 figure as that cycle's measurement).
+  visual checks plus 15 second-cycle checks plus 9 Milestone M1
+  art checks; the current count as re-measured 7 Dec 2026 — the
+  Cycle 1 section below keeps its own 115 figure as that cycle's
+  measurement).
   Command: `tools/Godot_v4.7.2-stable_linux.x86_64 --headless --script
   res://tests/harness.gd`, run from `godot/`. It drives the real
   systems: spawn inside the cabin, 6DoF thrust in all six axes,
