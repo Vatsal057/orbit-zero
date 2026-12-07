@@ -1,0 +1,1194 @@
+{
+ "chapters": {
+  "1": "Chapter 1 \u2014 First Orbit",
+  "2": "Chapter 2 \u2014 Orbital Neighbourhood",
+  "3": "Chapter 3 \u2014 Outside Work",
+  "4": "Chapter 4 \u2014 Complications",
+  "5": "Chapter 5 \u2014 The Discovery"
+ },
+ "missions": [
+  {
+   "briefing": "Your first shift aboard the shuttle Meridian Runner. Learn to move, stop, grab and secure things in zero gravity, and check the mission tablet before you leave the shuttle. Then prep a suit, step outside, set a route, and practise facing the docking port.",
+   "chapter": 1,
+   "follow_up": "Mission Control clears you for the trip to Meridian Station. Commander Reyes is expecting you.",
+   "follow_up_speaker": "mission_control",
+   "giver": "mission_control",
+   "id": "first_shift",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "look_around",
+     "optional": false,
+     "target_id": "flight_deck",
+     "text": "Look around the flight deck and take in the Earth view",
+     "type": "custom"
+    },
+    {
+     "checkpoint": false,
+     "id": "push_off",
+     "optional": false,
+     "target_id": "handrail_01",
+     "text": "Push off from a handrail and drift across the cabin",
+     "type": "custom"
+    },
+    {
+     "checkpoint": false,
+     "id": "stop_drift",
+     "optional": false,
+     "target_id": "handrail_01",
+     "text": "Stop your drift with a handrail or counter-thrust",
+     "type": "custom"
+    },
+    {
+     "checkpoint": true,
+     "id": "handrail_traverse",
+     "optional": false,
+     "target_id": "middeck",
+     "text": "Traverse the handrail to the middeck",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "grab_toolbox",
+     "optional": false,
+     "target_id": "toolbox",
+     "text": "Grab the toolbox",
+     "type": "grab"
+    },
+    {
+     "checkpoint": false,
+     "id": "secure_toolbox",
+     "optional": false,
+     "target_id": "toolbox",
+     "text": "Secure the toolbox on its mount",
+     "type": "secure"
+    },
+    {
+     "checkpoint": true,
+     "id": "use_tablet",
+     "optional": false,
+     "target_id": "mission_tablet",
+     "text": "Use the mission tablet to read your briefing",
+     "type": "use"
+    },
+    {
+     "checkpoint": false,
+     "id": "move_airlock",
+     "optional": false,
+     "target_id": "airlock",
+     "text": "Move to the airlock compartment",
+     "type": "reach"
+    },
+    {
+     "checkpoint": true,
+     "id": "tutorial_suit_prep",
+     "optional": false,
+     "target_id": "eva_suit",
+     "text": "Prepare the EVA suit and attach the tether at the airlock",
+     "type": "custom"
+    },
+    {
+     "checkpoint": false,
+     "id": "tutorial_eva_exit",
+     "optional": false,
+     "target_id": "airlock",
+     "text": "Step outside through the airlock on EVA",
+     "type": "custom"
+    },
+    {
+     "checkpoint": false,
+     "id": "tutorial_eva_return",
+     "optional": false,
+     "target_id": "airlock",
+     "text": "Return through the airlock",
+     "type": "custom"
+    },
+    {
+     "checkpoint": true,
+     "id": "tutorial_nav",
+     "optional": false,
+     "target_id": "nav_console",
+     "text": "Set a route on the navigation console and read the fuel cost",
+     "type": "use"
+    },
+    {
+     "checkpoint": false,
+     "id": "tutorial_align",
+     "optional": false,
+     "target_id": "meridian_station",
+     "text": "Fly to Meridian Station and face the docking port until the readout shows ALIGNED",
+     "type": "dock"
+    }
+   ],
+   "required_equipment": [
+    "mission_tablet"
+   ],
+   "rewards": {
+    "credits": 50,
+    "reputation": {
+     "flight_ops": 5,
+     "station": 5
+    },
+    "unlocks": [
+     "station_arrival",
+     "mission_board"
+    ]
+   },
+   "title": "First Shift"
+  },
+  {
+   "briefing": "The camera has come loose and is drifting around the cabin. Find it, grab it before it hits anything, and secure it. A drifting camera is a broken camera.",
+   "chapter": 1,
+   "follow_up": "The camera is safe. Dr. Okafor mentions she could use photographs of Earth later, if you are willing.",
+   "follow_up_speaker": "mission_control",
+   "giver": "mission_control",
+   "id": "a_loose_end",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "find_camera",
+     "optional": false,
+     "target_id": "camera_drifting",
+     "text": "Find the drifting camera in the cabin",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "grab_camera",
+     "optional": false,
+     "target_id": "camera_drifting",
+     "text": "Grab the drifting camera",
+     "type": "grab"
+    },
+    {
+     "checkpoint": false,
+     "id": "secure_camera",
+     "optional": false,
+     "target_id": "camera_drifting",
+     "text": "Secure the camera on its mount",
+     "type": "secure"
+    },
+    {
+     "bonus_credits": 10,
+     "checkpoint": false,
+     "id": "check_camera",
+     "optional": true,
+     "target_id": "camera_drifting",
+     "text": "Check the camera still works (take a test photo)",
+     "type": "photo"
+    }
+   ],
+   "required_equipment": [],
+   "rewards": {
+    "credits": 40,
+    "reputation": {
+     "photo": 5,
+     "station": 3
+    },
+    "unlocks": [
+     "camera_system_basic"
+    ]
+   },
+   "title": "A Loose End"
+  },
+  {
+   "briefing": "Fly out to Meridian Station, dock with assistance if you need it, and report to Commander Reyes. First impressions matter.",
+   "chapter": 2,
+   "follow_up": "You are known on the station now. The mission board has paid work, and the crew will ask you for help directly.",
+   "follow_up_speaker": "reyes",
+   "giver": "reyes",
+   "id": "station_arrival",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "reach_station",
+     "optional": false,
+     "target_id": "meridian_station",
+     "text": "Travel to the Meridian Station approach",
+     "type": "reach"
+    },
+    {
+     "checkpoint": true,
+     "id": "dock_station",
+     "optional": false,
+     "target_id": "meridian_station",
+     "text": "Dock with Meridian Station",
+     "type": "dock"
+    },
+    {
+     "checkpoint": false,
+     "id": "talk_reyes",
+     "optional": false,
+     "target_id": "reyes",
+     "text": "Talk to Commander Reyes",
+     "type": "talk"
+    },
+    {
+     "checkpoint": false,
+     "id": "check_board",
+     "optional": false,
+     "target_id": "mission_board",
+     "text": "Check the station mission board",
+     "type": "use"
+    }
+   ],
+   "required_equipment": [],
+   "rewards": {
+    "credits": 80,
+    "reputation": {
+     "station": 10
+    },
+    "unlocks": [
+     "side_jobs",
+     "station_social_area",
+     "payload_delivery",
+     "repair_small",
+     "inspection",
+     "science_experiment",
+     "photo_earth",
+     "zero_g_hoops",
+     "tool_recovery",
+     "station_errand",
+     "camera_calibration",
+     "navigation_practice",
+     "salvage_run"
+    ]
+   },
+   "title": "Station Arrival"
+  },
+  {
+   "briefing": "Fly to the cargo vehicle Kestrel Hauler, not the KESTREL-2 satellite, collect the sealed payload case, and deliver it to Haddad on Meridian Station. Do not drop it. The case is fragile.",
+   "chapter": 2,
+   "follow_up": "Haddad logs the delivery clean. She will remember a courier who arrives with the case intact.",
+   "follow_up_speaker": "haddad",
+   "giver": "haddad",
+   "id": "payload_delivery",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "reach_hauler",
+     "optional": false,
+     "target_id": "kestrel_hauler",
+     "text": "Travel to the Kestrel Hauler",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "grab_payload",
+     "optional": false,
+     "target_id": "payload_case",
+     "text": "Grab the sealed payload case",
+     "type": "grab"
+    },
+    {
+     "checkpoint": true,
+     "id": "dock_station_payload",
+     "optional": false,
+     "target_id": "meridian_station",
+     "text": "Dock with Meridian Station",
+     "type": "dock"
+    },
+    {
+     "checkpoint": false,
+     "id": "deliver_payload",
+     "optional": false,
+     "parcel_id": "payload_case",
+     "target_id": "haddad",
+     "text": "Deliver the payload case to Haddad",
+     "type": "deliver"
+    }
+   ],
+   "required_equipment": [
+    "payload_case"
+   ],
+   "rewards": {
+    "credits": 120,
+    "reputation": {
+     "logistics": 10,
+     "station": 8
+    },
+    "unlocks": [
+     "cargo_delivery",
+     "outside_inspection"
+    ]
+   },
+   "title": "Payload Delivery"
+  },
+  {
+   "briefing": "Suit up and go outside. Inspect the shuttle hull and the KESTREL-2 worksite from EVA, and log what you find. Stay tethered. Watch your oxygen.",
+   "chapter": 3,
+   "follow_up": "Engineer Park reads your inspection log and frowns at one entry: a KESTREL-2 unit that needs replacing, not just looking at.",
+   "follow_up_speaker": "park",
+   "giver": "park",
+   "id": "outside_inspection",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "prep_suit",
+     "optional": false,
+     "target_id": "eva_suit",
+     "text": "Prepare your EVA suit and attach your tether",
+     "type": "custom"
+    },
+    {
+     "checkpoint": false,
+     "id": "exit_airlock",
+     "optional": false,
+     "target_id": "airlock",
+     "text": "Cycle the airlock and go outside",
+     "type": "custom"
+    },
+    {
+     "checkpoint": false,
+     "id": "inspect_hull",
+     "optional": false,
+     "target_id": "shuttle_hull",
+     "text": "Inspect the shuttle hull",
+     "type": "inspect"
+    },
+    {
+     "checkpoint": true,
+     "id": "inspect_satellite",
+     "optional": false,
+     "target_id": "kestrel2_satellite",
+     "text": "Inspect the KESTREL-2 satellite",
+     "type": "inspect"
+    },
+    {
+     "checkpoint": false,
+     "id": "return_airlock",
+     "optional": false,
+     "target_id": "airlock",
+     "text": "Return through the airlock",
+     "type": "reach"
+    }
+   ],
+   "required_equipment": [
+    "eva_suit",
+    "tether"
+   ],
+   "rewards": {
+    "credits": 100,
+    "reputation": {
+     "engineering": 5,
+     "eva": 10
+    },
+    "unlocks": [
+     "replace_the_unit"
+    ]
+   },
+   "title": "Outside Inspection"
+  },
+  {
+   "briefing": "Go out on EVA and replace the damaged module with the spare. The satellite has to work again. When the unit is replaced, travel back to Meridian Station and confirm the unit is working with Engineer Park, who is on the station social deck.",
+   "chapter": 3,
+   "follow_up": "KESTREL-2 is back online. Park trusts you with real outside work now.",
+   "follow_up_speaker": "park",
+   "giver": "park",
+   "id": "replace_the_unit",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "reach_worksite",
+     "optional": false,
+     "target_id": "satellite_worksite",
+     "text": "Reach the KESTREL-2 worksite",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "inspect_unit",
+     "optional": false,
+     "target_id": "kestrel2_unit",
+     "text": "Inspect the damaged unit",
+     "type": "inspect"
+    },
+    {
+     "checkpoint": true,
+     "id": "replace_unit",
+     "optional": false,
+     "target_id": "kestrel2_unit",
+     "text": "Replace the damaged unit with the spare",
+     "type": "repair"
+    },
+    {
+     "checkpoint": false,
+     "id": "confirm_unit",
+     "optional": false,
+     "target_id": "park",
+     "text": "Travel back to Meridian Station and confirm the unit is working with Park on the social deck",
+     "type": "talk"
+    }
+   ],
+   "required_equipment": [
+    "eva_suit",
+    "tether",
+    "spare_unit",
+    "toolkit"
+   ],
+   "rewards": {
+    "credits": 150,
+    "reputation": {
+     "engineering": 15,
+     "eva": 8
+    },
+    "unlocks": [
+     "eva_carrier",
+     "orbital_photography"
+    ]
+   },
+   "title": "Replace the Unit"
+  },
+  {
+   "briefing": "Dr. Okafor wants photographs: Earth at sunrise, the station against Earth, and one free subject of your choice. Use the camera, frame carefully, and bring the shots back.",
+   "chapter": 3,
+   "follow_up": "Okafor keeps one print for the lab wall. She says the sunrise shot is the best she has seen from a shuttle window.",
+   "follow_up_speaker": "okafor",
+   "giver": "okafor",
+   "id": "orbital_photography",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "photo_earth_sunrise",
+     "optional": false,
+     "target_id": "earth",
+     "text": "Photograph Earth at sunrise",
+     "type": "photo"
+    },
+    {
+     "checkpoint": false,
+     "id": "photo_station",
+     "optional": false,
+     "target_id": "meridian_station",
+     "text": "Photograph Meridian Station against Earth",
+     "type": "photo"
+    },
+    {
+     "checkpoint": false,
+     "id": "photo_free",
+     "optional": false,
+     "target_id": "any",
+     "text": "Photograph a subject of your choice",
+     "type": "photo"
+    },
+    {
+     "checkpoint": false,
+     "id": "show_okafor",
+     "optional": false,
+     "target_id": "okafor",
+     "text": "Show the photographs to Dr. Okafor",
+     "type": "talk"
+    }
+   ],
+   "required_equipment": [
+    "camera"
+   ],
+   "rewards": {
+    "credits": 90,
+    "reputation": {
+     "photo": 12,
+     "science": 10
+    },
+    "unlocks": [
+     "camera_system",
+     "lost_cargo"
+    ]
+   },
+   "title": "Orbital Photography"
+  },
+  {
+   "briefing": "A cargo container broke loose near the debris field. Find it among the debris, recover it, and bring it back. The field is slow-moving but unforgiving of careless flying.",
+   "chapter": 4,
+   "follow_up": "Among the debris you notice something that does not belong to any manifest. Haddad notices it too, and says nothing yet.",
+   "follow_up_speaker": "haddad",
+   "giver": "haddad",
+   "id": "lost_cargo",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "reach_debris",
+     "optional": false,
+     "target_id": "debris_field",
+     "text": "Travel to the debris field",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "find_cargo",
+     "optional": false,
+     "target_id": "lost_cargo",
+     "text": "Find the lost cargo container",
+     "type": "inspect"
+    },
+    {
+     "checkpoint": false,
+     "id": "grab_cargo",
+     "optional": false,
+     "target_id": "lost_cargo",
+     "text": "Grab and secure the cargo container",
+     "type": "grab"
+    },
+    {
+     "checkpoint": false,
+     "id": "deliver_cargo",
+     "optional": false,
+     "parcel_id": "lost_cargo",
+     "target_id": "haddad",
+     "text": "Deliver the cargo to Haddad",
+     "type": "deliver"
+    }
+   ],
+   "required_equipment": [
+    "tether"
+   ],
+   "rewards": {
+    "credits": 140,
+    "reputation": {
+     "logistics": 12,
+     "station": 6
+    },
+    "unlocks": [
+     "unusual_signal_hint",
+     "unusual_signal",
+     "rescue_recovery"
+    ]
+   },
+   "title": "Lost Cargo"
+  },
+  {
+   "briefing": "Go and look at the derelict survey vessel Meridian Star, read the crew logs, and decide what to tell the station. Keep a grounded head. Report what you found to Dr. Okafor.",
+   "chapter": 5,
+   "decision_followups": {
+    "log_quietly": "The log sits in your tablet, unread by anyone else. The signal keeps repeating, and nobody on the station knows you heard it.",
+    "okafor_only": "Okafor keeps the report between the two of you for now. Reyes hears nothing from you, and the log stays quiet.",
+    "tell_all": "Reyes reads the report the same day and thanks you for not keeping it quiet. The station talks about the signal openly now."
+   },
+   "decision_options": [
+    {
+     "id": "tell_all",
+     "text": "Tell Reyes and Okafor everything"
+    },
+    {
+     "id": "okafor_only",
+     "text": "Tell Okafor only, and log it quietly"
+    },
+    {
+     "id": "log_quietly",
+     "text": "Log it quietly and tell no one yet"
+    }
+   ],
+   "follow_up": "The signal is logged, the object is photographed, and the logs are copied. What it is remains open. The station will be talking about this for a while.",
+   "follow_up_speaker": "okafor",
+   "giver": "okafor",
+   "id": "unusual_signal",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "talk_control",
+     "optional": false,
+     "target_id": "mission_control",
+     "text": "Talk to Mission Control about the signal",
+     "type": "talk"
+    },
+    {
+     "checkpoint": false,
+     "id": "reach_derelict",
+     "optional": false,
+     "target_id": "derelict",
+     "text": "Travel to the derelict asset",
+     "type": "reach"
+    },
+    {
+     "checkpoint": true,
+     "id": "inspect_logs",
+     "optional": false,
+     "target_id": "derelict_log",
+     "text": "Read the derelict crew logs",
+     "type": "inspect"
+    },
+    {
+     "checkpoint": false,
+     "id": "photo_object",
+     "optional": false,
+     "target_id": "unusual_object",
+     "text": "Photograph the unusual object",
+     "type": "photo"
+    },
+    {
+     "checkpoint": false,
+     "id": "report_okafor",
+     "optional": false,
+     "target_id": "okafor",
+     "text": "Report what you found to Dr. Okafor",
+     "type": "talk"
+    }
+   ],
+   "required_equipment": [
+    "camera",
+    "tether"
+   ],
+   "rewards": {
+    "credits": 200,
+    "reputation": {
+     "science": 15,
+     "station": 10
+    },
+    "unlocks": [
+     "discovery_log"
+    ]
+   },
+   "title": "Unusual Signal"
+  },
+  {
+   "briefing": "A routine run: pick up a cargo case and deliver it to the station. On time and intact is the whole job.",
+   "chapter": 2,
+   "follow_up": "Another clean delivery. Haddad adds your name to the reliable list.",
+   "follow_up_speaker": "haddad",
+   "giver": "haddad",
+   "id": "cargo_delivery",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "grab_case",
+     "optional": false,
+     "target_id": "cargo_case",
+     "text": "Grab the cargo case",
+     "type": "grab"
+    },
+    {
+     "checkpoint": false,
+     "id": "deliver_case",
+     "optional": false,
+     "parcel_id": "cargo_case",
+     "target_id": "haddad",
+     "text": "Deliver the cargo case to the station",
+     "type": "deliver"
+    }
+   ],
+   "repeatable": true,
+   "required_equipment": [],
+   "rewards": {
+    "credits": 60,
+    "reputation": {
+     "logistics": 6
+    },
+    "unlocks": []
+   },
+   "title": "Cargo Delivery"
+  },
+  {
+   "briefing": "A station panel is loose and a latch sticks. Engineer Park needs a second pair of hands, not a hero.",
+   "chapter": 2,
+   "follow_up": "The panel holds. Park says the latch was the easy part; the paperwork was worse.",
+   "follow_up_speaker": "park",
+   "giver": "park",
+   "id": "repair_small",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "talk_park_repair",
+     "optional": false,
+     "target_id": "park",
+     "text": "Talk to Engineer Park about the repair",
+     "type": "talk"
+    },
+    {
+     "checkpoint": false,
+     "id": "repair_panel",
+     "optional": false,
+     "target_id": "station_panel",
+     "text": "Repair the loose panel",
+     "type": "repair"
+    }
+   ],
+   "repeatable": true,
+   "required_equipment": [
+    "toolkit"
+   ],
+   "rewards": {
+    "credits": 55,
+    "reputation": {
+     "engineering": 6
+    },
+    "unlocks": []
+   },
+   "title": "Small Repair"
+  },
+  {
+   "briefing": "Walk the station and the shuttle, inspect the listed fittings, and log anything worn or loose.",
+   "chapter": 2,
+   "follow_up": "Inspection logged. Nothing urgent, which is exactly how inspections should end.",
+   "follow_up_speaker": "park",
+   "giver": "park",
+   "id": "inspection",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "inspect_fitting_1",
+     "optional": false,
+     "target_id": "fitting_1",
+     "text": "Inspect the first fitting",
+     "type": "inspect"
+    },
+    {
+     "checkpoint": false,
+     "id": "inspect_fitting_2",
+     "optional": false,
+     "target_id": "fitting_2",
+     "text": "Inspect the second fitting",
+     "type": "inspect"
+    }
+   ],
+   "repeatable": true,
+   "required_equipment": [],
+   "rewards": {
+    "credits": 45,
+    "reputation": {
+     "engineering": 4,
+     "station": 3
+    },
+    "unlocks": []
+   },
+   "title": "Routine Inspection"
+  },
+  {
+   "briefing": "Dr. Okafor has a small experiment that needs running in zero gravity: set it up, observe, and log the result honestly, even if it is boring.",
+   "chapter": 3,
+   "follow_up": "A clean result, logged as observed. Okafor values that more than a dramatic one.",
+   "follow_up_speaker": "okafor",
+   "giver": "okafor",
+   "id": "science_experiment",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "setup_experiment",
+     "optional": false,
+     "target_id": "science_kit",
+     "text": "Set up the experiment",
+     "type": "use"
+    },
+    {
+     "checkpoint": false,
+     "id": "observe_experiment",
+     "optional": false,
+     "target_id": "science_kit",
+     "text": "Observe and log the result",
+     "type": "inspect"
+    },
+    {
+     "checkpoint": false,
+     "id": "report_experiment",
+     "optional": false,
+     "target_id": "okafor",
+     "text": "Report the result to Dr. Okafor",
+     "type": "talk"
+    }
+   ],
+   "repeatable": true,
+   "required_equipment": [
+    "science_kit"
+   ],
+   "rewards": {
+    "credits": 70,
+    "reputation": {
+     "science": 8
+    },
+    "unlocks": []
+   },
+   "title": "Science Experiment"
+  },
+  {
+   "briefing": "Take a photograph of Earth from the shuttle window. Any good frame counts; the best ones end up on the station wall.",
+   "chapter": 2,
+   "follow_up": "Another Earth photograph for the log. No two sunrises look the same up here.",
+   "follow_up_speaker": "okafor",
+   "giver": "okafor",
+   "id": "photo_earth",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "photo_earth_single",
+     "optional": false,
+     "target_id": "earth",
+     "text": "Photograph Earth",
+     "type": "photo"
+    }
+   ],
+   "repeatable": true,
+   "required_equipment": [
+    "camera"
+   ],
+   "rewards": {
+    "credits": 35,
+    "reputation": {
+     "photo": 6
+    },
+    "unlocks": []
+   },
+   "title": "Photograph Earth"
+  },
+  {
+   "briefing": "Pilot Novak has set up hoops on the work platform. Float a ball through each hoop. It is harder than it looks, and that is the point.",
+   "chapter": 2,
+   "follow_up": "Novak laughs and resets the hoops. Rematch any time.",
+   "follow_up_speaker": "novak",
+   "giver": "novak",
+   "id": "zero_g_hoops",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "reach_platform",
+     "optional": false,
+     "target_id": "work_platform",
+     "text": "Reach the work platform",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "hoop_1",
+     "optional": false,
+     "target_id": "hoop_1",
+     "text": "Float the ball through the first hoop",
+     "type": "custom"
+    },
+    {
+     "checkpoint": false,
+     "id": "hoop_2",
+     "optional": false,
+     "target_id": "hoop_2",
+     "text": "Float the ball through the second hoop",
+     "type": "custom"
+    }
+   ],
+   "repeatable": true,
+   "required_equipment": [
+    "hoop_ball"
+   ],
+   "rewards": {
+    "credits": 30,
+    "reputation": {
+     "flight_ops": 5
+    },
+    "unlocks": []
+   },
+   "title": "Zero-G Hoops"
+  },
+  {
+   "briefing": "A tool drifted out during outside work. Recover it before it becomes someone else's debris problem.",
+   "chapter": 3,
+   "follow_up": "Tool recovered. Park checks it over and puts it straight back in the kit.",
+   "follow_up_speaker": "park",
+   "giver": "park",
+   "id": "tool_recovery",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "find_tool",
+     "optional": false,
+     "target_id": "lost_tool",
+     "text": "Find the drifting tool",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "grab_tool",
+     "optional": false,
+     "target_id": "lost_tool",
+     "text": "Grab the drifting tool",
+     "type": "grab"
+    },
+    {
+     "checkpoint": false,
+     "id": "secure_tool",
+     "optional": false,
+     "target_id": "lost_tool",
+     "text": "Secure the tool",
+     "type": "secure"
+    }
+   ],
+   "repeatable": true,
+   "required_equipment": [
+    "tether"
+   ],
+   "rewards": {
+    "credits": 50,
+    "reputation": {
+     "engineering": 4,
+     "eva": 5
+    },
+    "unlocks": []
+   },
+   "title": "Tool Recovery"
+  },
+  {
+   "briefing": "Chen needs a hand. Talk to Chen, then carry the case to the social area. The case is handed to you when you talk to Chen.",
+   "chapter": 2,
+   "follow_up": "Chen relaxes a little. First weeks on a station are mostly learning where everything lives.",
+   "follow_up_speaker": "chen",
+   "giver": "chen",
+   "id": "station_errand",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "talk_chen",
+     "optional": false,
+     "target_id": "chen",
+     "text": "Talk to Chen about the errand",
+     "type": "talk"
+    },
+    {
+     "checkpoint": false,
+     "id": "carry_case",
+     "optional": false,
+     "target_id": "station_social_area",
+     "text": "Carry the case to the social area",
+     "type": "deliver"
+    },
+    {
+     "bonus_credits": 10,
+     "checkpoint": false,
+     "id": "find_checklist",
+     "optional": true,
+     "target_id": "checklist",
+     "text": "Find the missing checklist",
+     "type": "inspect"
+    }
+   ],
+   "repeatable": true,
+   "required_equipment": [],
+   "rewards": {
+    "credits": 40,
+    "reputation": {
+     "station": 5
+    },
+    "unlocks": []
+   },
+   "title": "Station Errand"
+  },
+  {
+   "briefing": "Park wants the camera calibrated against the worksite target before the next survey. Fly out, frame the target, and photograph it.",
+   "chapter": 3,
+   "follow_up": "Calibration logged. Park says the survey shots will finally line up.",
+   "follow_up_speaker": "park",
+   "giver": "park",
+   "id": "camera_calibration",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "reach_worksite",
+     "optional": false,
+     "target_id": "satellite_worksite",
+     "text": "Fly to the satellite worksite",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "calibrate",
+     "optional": false,
+     "target_id": "calibration_target",
+     "text": "Calibrate on the worksite target",
+     "type": "calibrate"
+    },
+    {
+     "checkpoint": false,
+     "id": "photo_target",
+     "optional": false,
+     "target_id": "calibration_target",
+     "text": "Photograph the calibration target",
+     "type": "photo"
+    },
+    {
+     "checkpoint": false,
+     "id": "report_park",
+     "optional": false,
+     "target_id": "park",
+     "text": "Report to Park",
+     "type": "talk"
+    }
+   ],
+   "repeatable": false,
+   "required_equipment": [],
+   "rewards": {
+    "credits": 70,
+    "reputation": {
+     "science": 8
+    },
+    "unlocks": []
+   },
+   "title": "Camera Calibration"
+  },
+  {
+   "briefing": "Novak wants you to fly the neighbourhood route by hand: worksite, platform, debris field, then dock at the station. No shortcuts.",
+   "chapter": 2,
+   "follow_up": "Novak nods. Clean lines, no drama. That is the whole job.",
+   "follow_up_speaker": "novak",
+   "giver": "novak",
+   "id": "navigation_practice",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "nav_worksite",
+     "optional": false,
+     "target_id": "satellite_worksite",
+     "text": "Fly to the satellite worksite",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "nav_platform",
+     "optional": false,
+     "target_id": "work_platform",
+     "text": "Fly to the work platform",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "nav_debris",
+     "optional": false,
+     "target_id": "debris_field",
+     "text": "Fly to the debris field",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "nav_dock",
+     "optional": false,
+     "target_id": "meridian_station",
+     "text": "Dock at Meridian Station",
+     "type": "dock"
+    }
+   ],
+   "repeatable": true,
+   "required_equipment": [],
+   "rewards": {
+    "credits": 60,
+    "reputation": {
+     "flight_ops": 8
+    },
+    "unlocks": []
+   },
+   "title": "Navigation Practice"
+  },
+  {
+   "briefing": "The station only trusts couriers with a station standing of 10 or more for this run. Recover three salvage crates from the debris field and deliver them to Haddad. The manifest has to balance.",
+   "chapter": 3,
+   "follow_up": "Haddad signs for all three. The manifest finally balances.",
+   "follow_up_speaker": "haddad",
+   "giver": "haddad",
+   "id": "salvage_run",
+   "min_reputation": {
+    "station": 10
+   },
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "reach_debris_salvage",
+     "optional": false,
+     "target_id": "debris_field",
+     "text": "Fly to the debris field",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "grab_salvage_1",
+     "optional": false,
+     "target_id": "salvage_1",
+     "text": "Grab salvage crate 1",
+     "type": "grab"
+    },
+    {
+     "checkpoint": false,
+     "id": "grab_salvage_2",
+     "optional": false,
+     "target_id": "salvage_2",
+     "text": "Grab salvage crate 2",
+     "type": "grab"
+    },
+    {
+     "checkpoint": false,
+     "id": "grab_salvage_3",
+     "optional": false,
+     "target_id": "salvage_3",
+     "text": "Grab salvage crate 3",
+     "type": "grab"
+    },
+    {
+     "checkpoint": false,
+     "id": "deliver_salvage",
+     "optional": false,
+     "parcel_ids": [
+      "salvage_1",
+      "salvage_2",
+      "salvage_3"
+     ],
+     "target_id": "haddad",
+     "text": "Deliver the salvage to Haddad",
+     "type": "deliver"
+    }
+   ],
+   "repeatable": true,
+   "required_equipment": [],
+   "rewards": {
+    "credits": 110,
+    "reputation": {
+     "logistics": 10
+    },
+    "unlocks": []
+   },
+   "title": "Salvage Run"
+  },
+  {
+   "briefing": "A stranded pod is drifting in the debris field with one crew member aboard. Find it, inspect it, stabilise it, and report to Commander Reyes.",
+   "chapter": 4,
+   "follow_up": "Reyes confirms the pod is safe. Pilot Mara Iversen, the occupant, sends thanks and asks after the shuttle.",
+   "follow_up_speaker": "reyes",
+   "giver": "reyes",
+   "id": "rescue_recovery",
+   "objectives": [
+    {
+     "checkpoint": true,
+     "id": "reach_debris_rescue",
+     "optional": false,
+     "target_id": "debris_field",
+     "text": "Fly to the debris field",
+     "type": "reach"
+    },
+    {
+     "checkpoint": false,
+     "id": "inspect_pod",
+     "optional": false,
+     "target_id": "stranded_pod",
+     "text": "Inspect the stranded pod",
+     "type": "inspect"
+    },
+    {
+     "checkpoint": false,
+     "id": "stabilise_pod",
+     "optional": false,
+     "target_id": "stranded_pod",
+     "text": "Stabilise the pod",
+     "type": "custom"
+    },
+    {
+     "checkpoint": false,
+     "id": "report_reyes",
+     "optional": false,
+     "target_id": "reyes",
+     "text": "Report to Commander Reyes",
+     "type": "talk"
+    }
+   ],
+   "repeatable": false,
+   "required_equipment": [],
+   "rewards": {
+    "credits": 130,
+    "reputation": {
+     "eva": 8,
+     "station": 8
+    },
+    "unlocks": []
+   },
+   "title": "Rescue and Recovery"
+  }
+ ]
+}

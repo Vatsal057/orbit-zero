@@ -1,0 +1,243 @@
+ORBIT ZERO — Module D wiring note (UI / save / audio / core state)
+=====================================================================
+Module D owner files only. Do not edit scenes/main.tscn (integrator owns it).
+Godot 4.7.2.stable.official.ed1daf0bf, headless-verified 6 Dec 2026.
+
+AUTOLOADS (appended to project.godot [autoload], in this order)
+-----------------------------------------------------------------
+GameState="*res://scripts/core/game_state.gd"
+SaveSystem="*res://scripts/core/save_system.gd"
+AudioManager="*res://scripts/core/audio_manager.gd"
+Order matters: GameState first (SaveSystem reads it; AudioManager syncs its
+volume_db into it). Module C later appended MissionManager and EventDirector
+after these three; that order is preserved and fine. No other autoloads
+were added by Module D.
+
+CORE
+----
+scripts/core/game_state.gd (autoload GameState)
+  Vars per CONTRACTS.md: credits:int=150, reputation {station,crew,
+  mission_control}=0, flags, skills {flight_ops,eva,engineering,science,
+  logistics,photo}=0, upgrades {}, discovered [], photo_log [],
+  shuttle_systems {lights,power,comms,life_support}=true.
+  Settings vars: sensitivity:float=1.0 (clamped 0.2..2.5),
+  thrust_accel:float=6.0 (clamped 1.0..12.0; default chosen by Module D —
+  CONTRACTS.md names the var but gives no value; it matches the tablet
+  slider midpoint and Module B's wheel range 1.0..12.0),
+  auto_brake:bool=true, reduced_motion:bool=false, volume_db:float=-6.0,
+  touch_controls_enabled:bool=false.
+  Signals: credits_changed, reputation_changed, system_changed,
+  flag_changed, plus extras photo_added, discovery_added.
+  Funcs: add_credits, add_reputation, set_flag, get_flag, set_system,
+  get_system, add_photo, add_discovery, add_skill (extra),
+  reset_to_defaults, to_dict, from_dict, get_settings_dict,
+  apply_settings_dict. No scene dependencies; works standalone.
+  add_credits clamps at 0 (credits never go negative).
+
+scripts/core/save_system.gd (autoload SaveSystem)
+  File: user://orbit_zero_save.json (JSON only, "version": 1).
+  save_game()->bool / load_game()->bool / delete_save()->bool / has_save().
+  Contents: full GameState dict (incl. shuttle_systems, photo_log),
+  settings, object_states, mission_progress, plus top-level copies of
+  shuttle_systems and photo_log for readability.
+  Mission progress: if MissionManager exposes get_save_data() it is used;
+  else get_progress() is stored as information. Real progress restores
+  through GameState flags ("mission_<id>_..."), which are part of the
+  GameState dict; if MissionManager later gains apply_save_data() it is
+  called on load. No MissionManager save API existed at build time.
+  Object states: other modules call
+  register_object_state(id, state, transform) — transform may be a
+  Transform3D (serialised to origin+basis arrays), a Dictionary, or a
+  String. get_object_states() returns a duplicate. Only states registered
+  here are saved (secured/stored per CONTRACTS.md); the integrator /
+  physics module must register them — SaveSystem does not scan the scene.
+  Corrupt file: load_game() returns false, never crashes, backs the bad
+  bytes up to user://orbit_zero_save.corrupt.json, leaves GameState
+  untouched. Unsupported version is treated the same way.
+
+AUDIO
+-----
+scripts/core/audio_manager.gd (autoload AudioManager)
+  Funcs per CONTRACTS.md: play_sfx(name), play_radio(text),
+  start_ambience(mode), stop_ambience(), set_volume_db(v).
+  SFX names: click, switch, grab, throw, impact, latch, radio_blip,
+  alarm_soft, camera_shutter, dock_clunk, repair. Pool of 8
+  AudioStreamPlayer nodes. Missing/unknown SFX = warning + silence,
+  never a crash. Safe headless: AudioServer use is guarded (bus count
+  check); volume is applied to the Master bus.
+  WAVs are parsed directly from res://assets/audio/*.wav by a small PCM
+  parser in the script (no editor import step needed, so fresh checkouts
+  and /tmp copies work). hum_loop loops (LOOP_FORWARD, loop_end = frames).
+  Ambience modes: "interior" (-6 dB hum), "station" (-9 dB), "exterior"
+  (-12 dB). play_radio() plays radio_blip and emits radio_message(text);
+  there is no TTS — the HUD/integrator shows the text as a subtitle.
+  set_volume_db() also writes GameState.volume_db.
+
+tools/generate_audio.py (stdlib wave/math only, no external samples)
+  Command:  python3 tools/generate_audio.py
+  Writes 12 WAVs to godot/assets/audio/: hum_loop (1.5 s, loopable —
+  every component completes whole cycles; noise bed repeats a 0.5 s
+  buffer 3x) + the 11 SFX above. All 44.1 kHz mono 16-bit, under 2 s,
+  peak capped at 0.32.
+
+UI SCENES (all Control roots, full-rect anchors, restrained colours)
+---------------------------------------------------------------------
+Scenes work standalone (instantiate the .tscn) AND through UIManager.
+Node names / signal names below are the integration contract.
+
+scenes/ui/title_screen.tscn + scripts/ui/title_screen.gd
+  Title "ORBIT ZERO", subtitle "A fictional story in low Earth orbit.
+  No NASA affiliation." Buttons: New Game, Continue (disabled when
+  SaveSystem.has_save() is false, else FileAccess check), How to Play,
+  Settings, Quit. Signals: new_game_requested, continue_requested,
+  settings_requested. How to Play panel reads res://data/controls.json
+  (Module B schema: {"actions":[{action,description,keys,mouse}],
+  "mouse_look","notes"}) and renders "KEYS: description" lines; falls
+  back to the CONTRACTS.md default table in the script when the file is
+  absent or unparseable. Pause is Esc only and photo is P, per Module B's
+  binding decision (CONTRACTS.md listed P for both). The integrator
+  decides what New Game / Continue / Settings do.
+
+scenes/ui/hud.tscn + scripts/ui/hud.gd
+  Objective label, interaction prompt, velocity/drift readout,
+  orientation text, suit O2 + tether (hidden unless set_eva_mode(true)),
+  comms indicator, warning label, credits display, subtitle label.
+  Funcs: set_objective, set_prompt, set_velocity(Vector3),
+  set_velocity_text, set_orientation, set_eva_mode, set_suit(o2, tethered,
+  tether_text), set_comms, set_credits, show_subtitle(speaker, text),
+  show_warning(text). Prompts/subtitles are white with black outline
+  (high contrast). Warnings always carry the "WARNING:" text prefix —
+  never colour alone. Subtitles/warnings auto-hide after 5 s / 4 s.
+  HUD connects to GameState.credits_changed when GameState exists.
+  Root mouse_filter is IGNORE so it never blocks clicks.
+
+scenes/ui/tablet.tscn + scripts/ui/tablet.gd (+ tablet_map.gd)
+  Diegetic mission tablet. Tabs: Objectives / Map / Crew / Photos /
+  Settings (manual tab buttons + panels; no TabContainer). Signal: closed.
+  Objectives reads MissionManager.get_current_objective() /
+  get_current_mission() when present. Map is scripts/ui/tablet_map.gd, a
+  Control that draws the CONTRACTS.md location offsets (X/Z schematic,
+  shuttle at centre, faint routes, text labels; "not to scale").
+  Crew reads res://data/npcs.json ({"npcs":[{name,role,location}]}) and
+  falls back to a roles-only list. Photos builds one row per
+  GameState.photo_log entry: text + colour swatch (blue-grey for Earth,
+  tan for station, grey otherwise). Settings: sensitivity slider
+  (0.2..2.5), thrust slider (1..12), auto-brake toggle, reduced-motion
+  toggle, volume slider (-30..0 dB), touch-controls toggle — all write
+  GameState and save via SaveSystem immediately; volume also calls
+  AudioManager.set_volume_db. refresh() / show_tab(name) are public.
+
+scenes/ui/pause_menu.tscn + scripts/ui/pause_menu.gd
+  Resume, Save, Load, Settings, Quit to Title + status label.
+  process_mode = Always (set in the scene) so buttons work while paused.
+  show_menu() sets visible + get_tree().paused=true; hide_menu() clears
+  both. Save/Load call SaveSystem and report success/failure in the
+  status label. Signals: resume_requested, settings_requested,
+  quit_to_title_requested. Settings/quit are signals only — the
+  integrator decides what they open.
+
+scenes/ui/dialogue_box.tscn + scripts/ui/dialogue_box.gd
+  Speaker label, dialogue text, 1-3 choice buttons. show_dialogue(data)
+  with data = {"speaker","text","choices"}; choices are strings or
+  {"text":...} dicts; no choices -> one Continue button. Signal:
+  choice_selected(index). Hides itself when a choice is picked.
+
+scenes/ui/mission_board.tscn + scripts/ui/mission_board.gd
+  Lists missions with briefing + credit reward and an Accept button per
+  mission. Data sources in order: res://data/missions.json
+  ({"missions":[...]}), MissionManager get_all_missions() /
+  get_available_missions(), MissionManager get_all_mission_ids() +
+  get_mission(id). Accept calls MissionManager.start_mission(id) when
+  present and emits mission_accepted(id). Signals: mission_accepted,
+  closed. refresh() is public.
+
+scenes/ui/touch_controls.tscn + scripts/ui/touch_controls.gd
+  LEFT virtual joystick (thrust axes), RIGHT drag area (look), buttons
+  GRAB / THROW / SECURE / INTERACT / BRAKE / UP / DOWN / TAB / PAUSE.
+  Buttons and stick emit the CONTRACTS.md Input actions via
+  Input.action_press/release, guarded by InputMap.has_action (silent if
+  the action map is not set up yet). Look drags are forwarded as
+  InputEventMouseMotion via Input.parse_input_event and via the
+  look_dragged(relative) signal. Hidden unless a touchscreen is detected
+  or GameState.touch_controls_enabled is true; set_touch_mode(bool) and
+  get_stick_vector() are public.
+  *** UNVERIFIED ON PHONE *** — never tested on a real phone/tablet.
+  The label is also in the script header. The integrator must verify on
+  a phone before calling touch controls done.
+
+scripts/ui/photo_capture.gd (no scene; instance the script on a Node)
+  capture_photo(label, location="") -> Dictionary. Appends
+  {label, location, time_unix, time} to GameState.photo_log via
+  add_photo(), plays camera_shutter, returns the entry.
+  NO THUMBNAIL FILE is written — photos store label/location/time only,
+  by design (see brief). The tablet Photos tab shows text + swatch.
+
+scripts/ui/ui_manager.gd (integrator instances once, as a CanvasLayer)
+  Thin helper; scenes also work without it. Public: show_title(),
+  show_hud(), show_tablet(), show_pause(), show_dialogue(data),
+  show_mission_board(), show_touch_controls(), hide_all(),
+  get_hud(), get_tablet(). CanvasLayer layer 10. show_tablet /
+  show_pause / show_dialogue / show_mission_board keep the HUD visible
+  underneath. hide_all() also unpauses the tree. Forwards signals:
+  new_game_requested, continue_requested, settings_requested,
+  quit_to_title_requested, dialogue_choice_selected(index),
+  mission_accepted(id). UIManager is NOT an autoload — the integrator
+  adds one instance (e.g. in main.tscn) or instantiates it in code.
+  Do not instance both UIManager and the scenes directly for the same
+  screen, or two copies will exist.
+
+ACCESSIBILITY (Doc 13, as implemented by Module D)
+--------------------------------------------------
+- Sensitivity, thrust acceleration, auto-brake, reduced-motion, and
+  volume are GameState settings, editable in the tablet Settings tab,
+  persisted by SaveSystem. reduced_motion is stored and exposed; the
+  player/camera module must read GameState.reduced_motion and honour it
+  (Module D owns no camera).
+- Subtitles carry speaker labels (HUD.show_subtitle, dialogue box).
+- Prompts are high-contrast with outlines; warnings are text-prefixed,
+  not colour-only. Colours are restrained (dark greys, muted blue/tan).
+- Controls are remappable only via Module B's input map; Module D reads
+  the binding table from data/controls.json for display and emits the
+  same action names for touch. Pause/resume works (pause menu).
+- Touch controls exist but are UNVERIFIED ON PHONE (see above).
+
+STUBS / LIMITS / THINGS MODULE D DOES NOT DO
+--------------------------------------------
+- No thumbnails for photos (label/location/time only).
+- No TTS for radio (radio_message signal + blip only).
+- No camera/shake/reduced-motion behaviour — only the stored setting.
+- No mission/NPC logic — tablet/board/dialogue read MissionManager /
+  data files when present and degrade gracefully when absent.
+- No InputMap setup (Module B owns input_setup.gd / controls.json).
+- No main scene, no player, no 3D content (integrator / other modules).
+- Touch overlay unverified on a phone. HUD/tablet/dialogue verified only
+  headless (instantiated + exercised by a test harness in a /tmp copy;
+  no visual check on a real display was possible in this environment).
+- AudioManager parses WAVs at runtime; if a future WAV uses a codec
+  other than PCM 8/16-bit, _load_wav_file returns null and the SFX stays
+  silent with a warning.
+
+VERIFICATION PERFORMED (all in private /tmp copies; never --editor/--import
+in the shared project; no .godot/ copied back)
+------------------------------------------------
+- godot --headless --check-only --script <each of the 13 .gd files>:
+  all pass in project context. (One early run from ~ without --path
+  failed on ui_manager.gd's res:// preloads; re-run inside a /tmp copy
+  passed — invocation artifact, not a code fault.)
+- python3 tools/generate_audio.py: clean, 12 WAVs; python wave check:
+  all 44.1 kHz mono 16-bit, 0.08–1.5 s, peak <= 0.32.
+- Runtime harness in a /tmp copy (harness scene as main scene, autoloads
+  live): save round-trip — set credits 200, reputation, flags, skills,
+  upgrades, discovery, photo, systems, all settings, 2 object states
+  (Transform3D + dict) -> save -> reset -> load -> all values asserted
+  equal (44 checks, ALL PASS); corrupt file -> load false, backup at
+  user://orbit_zero_save.corrupt.json, GameState untouched; delete_save;
+  all 11 SFX + unknown name + radio + 3 ambience modes + volume, no
+  crash; all 7 UI scenes instantiated and their public funcs exercised
+  (title Continue enabled with a save; crew tab shows "Commander Reyes"
+  from npcs.json; mission board lists 34 rows from 17 missions;
+  dialogue builds 3 choice buttons; pause pauses/unpauses; UIManager
+  show_*/hide_all sequence, tree unpaused at the end).
+- Scenes load through the harness run; no errors for Module D files in
+  the run log (only the two expected warnings: corrupt-save and
+  unknown-SFX, both by design).

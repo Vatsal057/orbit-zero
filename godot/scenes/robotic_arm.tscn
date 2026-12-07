@@ -1,0 +1,230 @@
+[gd_scene load_steps=31 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/robotic_arm.gd" id="1_script"]
+[sub_resource type="StandardMaterial3D" id="mat_1"]
+albedo_color = Color(0.75, 0.76, 0.77, 1.0)
+metallic = 0.35
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="mat_2"]
+albedo_color = Color(0.55, 0.54, 0.52, 1.0)
+metallic = 0.3
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_3"]
+albedo_color = Color(0.22, 0.23, 0.24, 1.0)
+metallic = 0.7
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="mat_4"]
+albedo_color = Color(0.35, 0.36, 0.37, 1.0)
+metallic = 0.2
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_5"]
+albedo_color = Color(0.45, 0.38, 0.32, 1.0)
+metallic = 0.0
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="mat_6"]
+albedo_color = Color(0.18, 0.18, 0.19, 1.0)
+metallic = 0.05
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="mat_7"]
+albedo_color = Color(0.62, 0.62, 0.6, 1.0)
+metallic = 0.05
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_8"]
+albedo_color = Color(0.6, 0.75, 0.85, 0.35)
+metallic = 0.1
+roughness = 0.1
+transparency = 1
+[sub_resource type="StandardMaterial3D" id="mat_9"]
+albedo_color = Color(0.08, 0.12, 0.14, 1.0)
+metallic = 0.1
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.2, 0.5, 0.5, 1)
+emission_energy_multiplier = 0.6
+[sub_resource type="StandardMaterial3D" id="mat_10"]
+albedo_color = Color(0.3, 0.42, 0.55, 1.0)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_11"]
+albedo_color = Color(0.65, 0.45, 0.28, 1.0)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_12"]
+albedo_color = Color(0.3, 0.2, 0.15, 1.0)
+metallic = 0.2
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="mat_13"]
+albedo_color = Color(0.82, 0.82, 0.8, 1.0)
+metallic = 0.1
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="mat_armstripe"]
+albedo_color = Color(0.85, 0.45, 0.15, 1)
+metallic = 0.3
+roughness = 0.6
+emission_enabled = true
+emission = Color(0.2, 0.08, 0.02, 1)
+emission_energy_multiplier = 0.5
+
+[sub_resource type="StandardMaterial3D" id="mat_light"]
+albedo_color = Color(0.2, 0.9, 0.85, 1)
+emission_enabled = true
+emission = Color(0.2, 0.9, 0.85, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="BoxMesh" id="mesh_stripe1"]
+size = Vector3(0.34, 0.2, 0.34)
+
+[sub_resource type="BoxMesh" id="mesh_stripe2"]
+size = Vector3(0.29, 0.18, 0.29)
+
+[sub_resource type="SphereMesh" id="mesh_joint1"]
+radius = 0.19
+height = 0.38
+
+[sub_resource type="SphereMesh" id="mesh_joint2"]
+radius = 0.16
+height = 0.32
+
+[sub_resource type="SphereMesh" id="mesh_joint3"]
+radius = 0.13
+height = 0.26
+
+[sub_resource type="SphereMesh" id="mesh_griplight"]
+radius = 0.05
+height = 0.1
+
+[sub_resource type="TorusMesh" id="mesh_basering"]
+inner_radius = 0.55
+outer_radius = 0.68
+
+[sub_resource type="CylinderMesh" id="mesh_14"]
+top_radius = 0.5
+bottom_radius = 0.6
+height = 0.4
+[sub_resource type="BoxMesh" id="mesh_15"]
+size = Vector3(0.3, 1.5, 0.3)
+[sub_resource type="BoxMesh" id="mesh_16"]
+size = Vector3(0.25, 1.2, 0.25)
+[sub_resource type="BoxMesh" id="mesh_17"]
+size = Vector3(0.2, 0.6, 0.2)
+[sub_resource type="BoxMesh" id="mesh_18"]
+size = Vector3(0.08, 0.35, 0.2)
+[sub_resource type="BoxMesh" id="mesh_19"]
+size = Vector3(0.08, 0.35, 0.2)
+[sub_resource type="SphereMesh" id="mesh_20"]
+radius = 0.12
+height = 0.24
+[node name="RoboticArm" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("mesh_14")
+surface_material_override/0 = SubResource("mat_1")
+
+[node name="Joint1" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.344, 0.94, 0, -0.94, 0.344, 0, 0.6, 0)
+
+[node name="Segment1" type="MeshInstance3D" parent="Joint1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+mesh = SubResource("mesh_15")
+surface_material_override/0 = SubResource("mat_1")
+
+[node name="Joint2" type="Node3D" parent="Joint1"]
+transform = Transform3D(1, 0, 0, 0, 0.644, 0.766, 0, -0.766, 0.644, 0, 1.5, 0)
+
+[node name="Segment2" type="MeshInstance3D" parent="Joint1/Joint2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+mesh = SubResource("mesh_16")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Joint3" type="Node3D" parent="Joint1/Joint2"]
+transform = Transform3D(1, 0, 0, 0, 0.498, -0.867, 0, 0.867, 0.498, 0, 1.2, 0)
+
+[node name="Segment3" type="MeshInstance3D" parent="Joint1/Joint2/Joint3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+mesh = SubResource("mesh_17")
+surface_material_override/0 = SubResource("mat_1")
+
+[node name="Gripper" type="Node3D" parent="Joint1/Joint2/Joint3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+
+[node name="Finger1" type="MeshInstance3D" parent="Joint1/Joint2/Joint3/Gripper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.15, 0)
+mesh = SubResource("mesh_18")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Finger2" type="MeshInstance3D" parent="Joint1/Joint2/Joint3/Gripper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.15, 0)
+mesh = SubResource("mesh_19")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="TargetMarker" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 0.62, -1.0)
+
+[node name="MarkerMesh" type="MeshInstance3D" parent="TargetMarker"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_20")
+surface_material_override/0 = SubResource("mat_11")
+
+[node name="ArmCamera" type="Camera3D" parent="Joint1/Joint2/Joint3/Gripper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, -0.1)
+current = false
+fov = 60.0
+near = 0.05
+
+[node name="JointSphere1" type="MeshInstance3D" parent="Joint1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_joint1")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="ArmStripe1" type="MeshInstance3D" parent="Joint1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+mesh = SubResource("mesh_stripe1")
+surface_material_override/0 = SubResource("mat_armstripe")
+
+[node name="JointSphere2" type="MeshInstance3D" parent="Joint1/Joint2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_joint2")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="ArmStripe2" type="MeshInstance3D" parent="Joint1/Joint2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+mesh = SubResource("mesh_stripe2")
+surface_material_override/0 = SubResource("mat_armstripe")
+
+[node name="JointSphere3" type="MeshInstance3D" parent="Joint1/Joint2/Joint3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_joint3")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="GripperLight" type="MeshInstance3D" parent="Joint1/Joint2/Joint3/Gripper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -0.12)
+mesh = SubResource("mesh_griplight")
+surface_material_override/0 = SubResource("mat_light")
+
+[node name="BaseRing" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.05, 0)
+mesh = SubResource("mesh_basering")
+surface_material_override/0 = SubResource("mat_armstripe")
+
+[node name="ArmLabel" type="Label3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.95, 0.45)
+text = "ROBOTIC ARM"
+pixel_size = 0.002
+font_size = 48
+modulate = Color(0.92, 0.92, 0.92, 1)
+outline_size = 6
+outline_modulate = Color(0, 0, 0, 1)
+double_sided = true

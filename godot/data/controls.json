@@ -1,0 +1,223 @@
+{
+ "actions": [
+  {
+   "action": "move_forward",
+   "description": "Thrust forward (local -Z).",
+   "keys": [
+    "W"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "move_back",
+   "description": "Thrust backward (local +Z).",
+   "keys": [
+    "S"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "move_left",
+   "description": "Thrust left (local -X).",
+   "keys": [
+    "A"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "move_right",
+   "description": "Thrust right (local +X).",
+   "keys": [
+    "D"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "move_up",
+   "description": "Thrust up (local +Y). Also push-off: on press while braced or within 1.2 m of a wall in the interaction ray, impulses away from the wall instead.",
+   "keys": [
+    "Space"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "move_down",
+   "description": "Thrust down (local -Y).",
+   "keys": [
+    "C",
+    "Ctrl"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "roll_left",
+   "description": "Roll counter-clockwise around the facing axis.",
+   "keys": [
+    "Q"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "roll_right",
+   "description": "Roll clockwise around the facing axis. E is roll, never interact.",
+   "keys": [
+    "E"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "brake",
+   "description": "Hold to brake hard toward zero velocity.",
+   "keys": [
+    "Shift"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "grab",
+   "description": "Hold to grab the nearest loose physics object within 3 m in the interaction ray. Release to drop it gently (keeps player velocity). Hold near a handrail with empty hands to traverse along the rail.",
+   "keys": [
+    "F"
+   ],
+   "mouse": "Left button"
+  },
+  {
+   "action": "throw",
+   "description": "While holding an object, throw it: velocity = player velocity + camera forward x throw power (light 5, medium 3.5, heavy 2 m/s).",
+   "keys": [
+    "G"
+   ],
+   "mouse": "Right button"
+  },
+  {
+   "action": "secure",
+   "description": "While holding an object near a secure_mount, snap it to the mount and freeze it (state secured, persisted).",
+   "keys": [
+    "R"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "interact",
+   "description": "Interact. In the grab system: while holding near storage, store the object; while not holding near storage, retrieve the last stored object. E is NOT interact (E is roll).",
+   "keys": [
+    "T"
+   ],
+   "mouse": "Middle button"
+  },
+  {
+   "action": "use_tablet",
+   "description": "Open/close the tablet (Module D UI).",
+   "keys": [
+    "Tab"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "pause",
+   "description": "Pause. Esc only: P is photo, so P cannot also pause.",
+   "keys": [
+    "Esc"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "photo",
+   "description": "Take a photo (Module D).",
+   "keys": [
+    "P"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "toggle_flashlight",
+   "description": "Toggle the suit/shuttle flashlight (Module D/A wiring).",
+   "keys": [
+    "L"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "eva_tether",
+   "description": "EVA tether attach/detach (Module C EVA controller; tether component is Module B).",
+   "keys": [
+    "V"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "toggle_auto_brake",
+   "description": "Toggle auto-brake (default ON): when on, velocity damps toward zero with no thrust input.",
+   "keys": [
+    "B"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "push_object",
+   "description": "While aiming at a loose physics object within 3 m, push it away with a small impulse (heavier objects move less).",
+   "keys": [
+    "H"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "pull_object",
+   "description": "While aiming at a loose physics object within 3 m, pull it toward the player with a small impulse.",
+   "keys": [
+    "J"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "held_rotate_up",
+   "description": "While holding an object, rotate it up around the camera right axis.",
+   "keys": [
+    "Up arrow"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "held_rotate_down",
+   "description": "While holding an object, rotate it down around the camera right axis.",
+   "keys": [
+    "Down arrow"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "held_rotate_left",
+   "description": "While holding an object, rotate it left around the camera up axis.",
+   "keys": [
+    "Left arrow"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "held_rotate_right",
+   "description": "While holding an object, rotate it right around the camera up axis.",
+   "keys": [
+    "Right arrow"
+   ],
+   "mouse": ""
+  },
+  {
+   "action": "cycle_camera",
+   "description": "Cycle external cameras: shuttle nose, station view, robotic-arm camera, back to first person.",
+   "keys": [
+    "X"
+   ],
+   "mouse": ""
+  }
+ ],
+ "mouse_look": "Mouse motion: yaw on the body, pitch on the camera clamped to +-85 degrees. Turning never changes the velocity vector.",
+ "notes": [
+  "E is roll_right; interact is T + middle mouse (CONTRACTS.md decision, owned by Module B).",
+  "Space is move_up and push-off (Space while braced or near a wall).",
+  "Mouse wheel adjusts thrust_accel (1.0 to 12.0), it does not roll.",
+  "Pause is Esc only. CONTRACTS.md lists P for both pause and photo; P is kept as photo only so one key does not do both.",
+  "Touch controls (Module D) emit the same action names via Input.action_press/action_release.",
+  "Settings read from GameState when present: sensitivity, thrust_accel, auto_brake, reduced_motion; safe defaults otherwise."
+ ],
+ "version": 1
+}

@@ -1,0 +1,258 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/physics/grab_system.gd" id="2_grab"]
+[ext_resource type="Script" path="res://scripts/player/player_suit.gd" id="3_suit"]
+[ext_resource type="Script" path="res://scripts/player/player_legs.gd" id="4_legs"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.35
+height = 1.7
+
+[sub_resource type="StandardMaterial3D" id="mat_suit"]
+albedo_color = Color(0.82, 0.82, 0.8, 1)
+metallic = 0.1
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="mat_joint"]
+albedo_color = Color(0.35, 0.36, 0.37, 1)
+metallic = 0.2
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_dark"]
+albedo_color = Color(0.22, 0.23, 0.24, 1)
+metallic = 0.7
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="mat_accent"]
+albedo_color = Color(0.6, 0.62, 0.65, 1)
+metallic = 0.3
+roughness = 0.6
+
+
+[sub_resource type="StandardMaterial3D" id="mat_light"]
+albedo_color = Color(0.2, 0.9, 0.85, 1)
+emission_enabled = true
+emission = Color(0.2, 0.9, 0.85, 1)
+emission_energy_multiplier = 1.4
+
+[sub_resource type="SphereMesh" id="mesh_shoulderpad"]
+radius = 0.06
+height = 0.12
+
+[sub_resource type="TorusMesh" id="mesh_wristring"]
+inner_radius = 0.05
+outer_radius = 0.065
+
+[sub_resource type="BoxMesh" id="mesh_cuff"]
+size = Vector3(0.11, 0.05, 0.08)
+
+[sub_resource type="BoxMesh" id="mesh_kneepad"]
+size = Vector3(0.15, 0.1, 0.05)
+
+[sub_resource type="BoxMesh" id="mesh_toecap"]
+size = Vector3(0.13, 0.06, 0.08)
+
+[sub_resource type="CapsuleMesh" id="mesh_upperarm"]
+radius = 0.055
+height = 0.26
+
+[sub_resource type="CapsuleMesh" id="mesh_forearm"]
+radius = 0.05
+height = 0.24
+
+[sub_resource type="SphereMesh" id="mesh_glove"]
+radius = 0.06
+height = 0.12
+
+[sub_resource type="BoxMesh" id="mesh_accent"]
+size = Vector3(0.05, 0.05, 0.18)
+
+[sub_resource type="CapsuleMesh" id="mesh_thigh"]
+radius = 0.085
+height = 0.4
+
+[sub_resource type="CapsuleMesh" id="mesh_shin"]
+radius = 0.07
+height = 0.36
+
+[sub_resource type="BoxMesh" id="mesh_boot"]
+size = Vector3(0.13, 0.09, 0.24)
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 5
+motion_mode = 1
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+fov = 75.0
+near = 0.05
+
+[node name="GrabAnchor" type="Node3D" parent="Camera3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12, -0.7)
+
+[node name="InteractionRay" type="RayCast3D" parent="Camera3D"]
+target_position = Vector3(0, 0, -3)
+collision_mask = 13
+collide_with_areas = true
+collide_with_bodies = true
+enabled = true
+
+[node name="ViewArms" type="Node3D" parent="Camera3D"]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 0, 0)
+script = ExtResource("3_suit")
+
+[node name="ShoulderL" type="Node3D" parent="Camera3D/ViewArms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, -0.38, -0.5)
+
+[node name="UpperArmL" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.13, 0)
+mesh = SubResource("mesh_upperarm")
+surface_material_override/0 = SubResource("mat_suit")
+
+[node name="ElbowL" type="Node3D" parent="Camera3D/ViewArms/ShoulderL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.26, 0)
+
+[node name="ForearmL" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderL/ElbowL"]
+transform = Transform3D(1, 0, 0, 0, 0.219, -0.976, 0, 0.976, 0.219, 0, -0.02, -0.1)
+mesh = SubResource("mesh_forearm")
+surface_material_override/0 = SubResource("mat_joint")
+
+[node name="ForearmAccentL" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderL/ElbowL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.02, -0.1)
+mesh = SubResource("mesh_accent")
+surface_material_override/0 = SubResource("mat_accent")
+
+[node name="GloveL" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderL/ElbowL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -0.26)
+mesh = SubResource("mesh_glove")
+surface_material_override/0 = SubResource("mat_dark")
+
+[node name="ShoulderR" type="Node3D" parent="Camera3D/ViewArms"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, -0.38, -0.5)
+
+[node name="UpperArmR" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.13, 0)
+mesh = SubResource("mesh_upperarm")
+surface_material_override/0 = SubResource("mat_suit")
+
+[node name="ElbowR" type="Node3D" parent="Camera3D/ViewArms/ShoulderR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.26, 0)
+
+[node name="ForearmR" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderR/ElbowR"]
+transform = Transform3D(1, 0, 0, 0, 0.219, -0.976, 0, 0.976, 0.219, 0, -0.02, -0.1)
+mesh = SubResource("mesh_forearm")
+surface_material_override/0 = SubResource("mat_joint")
+
+[node name="ForearmAccentR" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderR/ElbowR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.02, -0.1)
+mesh = SubResource("mesh_accent")
+surface_material_override/0 = SubResource("mat_accent")
+
+[node name="GloveR" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderR/ElbowR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -0.26)
+mesh = SubResource("mesh_glove")
+surface_material_override/0 = SubResource("mat_dark")
+
+[node name="Legs" type="Node3D" parent="."]
+script = ExtResource("4_legs")
+
+[node name="HipL" type="Node3D" parent="Legs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.17, -0.3, -0.05)
+
+[node name="ThighL" type="MeshInstance3D" parent="Legs/HipL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+mesh = SubResource("mesh_thigh")
+surface_material_override/0 = SubResource("mat_suit")
+
+[node name="KneeL" type="Node3D" parent="Legs/HipL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+
+[node name="ShinL" type="MeshInstance3D" parent="Legs/HipL/KneeL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17, 0)
+mesh = SubResource("mesh_shin")
+surface_material_override/0 = SubResource("mat_joint")
+
+[node name="BootL" type="MeshInstance3D" parent="Legs/HipL/KneeL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.36, -0.05)
+mesh = SubResource("mesh_boot")
+surface_material_override/0 = SubResource("mat_dark")
+
+[node name="HipR" type="Node3D" parent="Legs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17, -0.3, -0.05)
+
+[node name="ThighR" type="MeshInstance3D" parent="Legs/HipR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+mesh = SubResource("mesh_thigh")
+surface_material_override/0 = SubResource("mat_suit")
+
+[node name="KneeR" type="Node3D" parent="Legs/HipR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+
+[node name="ShinR" type="MeshInstance3D" parent="Legs/HipR/KneeR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17, 0)
+mesh = SubResource("mesh_shin")
+surface_material_override/0 = SubResource("mat_joint")
+
+[node name="BootR" type="MeshInstance3D" parent="Legs/HipR/KneeR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.36, -0.05)
+mesh = SubResource("mesh_boot")
+surface_material_override/0 = SubResource("mat_dark")
+
+[node name="GrabSystem" type="Node" parent="."]
+script = ExtResource("2_grab")
+
+[node name="ShoulderPadL" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_shoulderpad")
+surface_material_override/0 = SubResource("mat_suit")
+
+[node name="WristRingL" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderL/ElbowL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -0.2)
+mesh = SubResource("mesh_wristring")
+surface_material_override/0 = SubResource("mat_joint")
+
+[node name="CuffL" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderL/ElbowL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -0.15)
+mesh = SubResource("mesh_cuff")
+surface_material_override/0 = SubResource("mat_joint")
+
+[node name="KneePadL" type="MeshInstance3D" parent="Legs/HipL/KneeL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17, -0.08)
+mesh = SubResource("mesh_kneepad")
+surface_material_override/0 = SubResource("mat_dark")
+
+[node name="ToeCapL" type="MeshInstance3D" parent="Legs/HipL/KneeL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.36, -0.15)
+mesh = SubResource("mesh_toecap")
+surface_material_override/0 = SubResource("mat_dark")
+
+[node name="ShoulderPadR" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_shoulderpad")
+surface_material_override/0 = SubResource("mat_suit")
+
+[node name="WristRingR" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderR/ElbowR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -0.2)
+mesh = SubResource("mesh_wristring")
+surface_material_override/0 = SubResource("mat_joint")
+
+[node name="CuffR" type="MeshInstance3D" parent="Camera3D/ViewArms/ShoulderR/ElbowR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -0.15)
+mesh = SubResource("mesh_cuff")
+surface_material_override/0 = SubResource("mat_joint")
+
+[node name="KneePadR" type="MeshInstance3D" parent="Legs/HipR/KneeR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17, -0.08)
+mesh = SubResource("mesh_kneepad")
+surface_material_override/0 = SubResource("mat_dark")
+
+[node name="ToeCapR" type="MeshInstance3D" parent="Legs/HipR/KneeR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.36, -0.15)
+mesh = SubResource("mesh_toecap")
+surface_material_override/0 = SubResource("mat_dark")

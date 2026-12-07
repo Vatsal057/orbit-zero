@@ -1,0 +1,387 @@
+[gd_scene load_steps=45 format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_1"]
+albedo_color = Color(0.75, 0.76, 0.77, 1.0)
+metallic = 0.35
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="mat_2"]
+albedo_color = Color(0.55, 0.54, 0.52, 1.0)
+metallic = 0.3
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_3"]
+albedo_color = Color(0.22, 0.23, 0.24, 1.0)
+metallic = 0.7
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="mat_4"]
+albedo_color = Color(0.35, 0.36, 0.37, 1.0)
+metallic = 0.2
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_5"]
+albedo_color = Color(0.45, 0.38, 0.32, 1.0)
+metallic = 0.0
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="mat_6"]
+albedo_color = Color(0.18, 0.18, 0.19, 1.0)
+metallic = 0.05
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="mat_7"]
+albedo_color = Color(0.62, 0.62, 0.6, 1.0)
+metallic = 0.05
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_8"]
+albedo_color = Color(0.6, 0.75, 0.85, 0.35)
+metallic = 0.1
+roughness = 0.1
+transparency = 1
+[sub_resource type="StandardMaterial3D" id="mat_9"]
+albedo_color = Color(0.08, 0.12, 0.14, 1.0)
+metallic = 0.1
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.2, 0.5, 0.5, 1)
+emission_energy_multiplier = 0.6
+[sub_resource type="StandardMaterial3D" id="mat_10"]
+albedo_color = Color(0.3, 0.42, 0.55, 1.0)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_11"]
+albedo_color = Color(0.65, 0.45, 0.28, 1.0)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_12"]
+albedo_color = Color(0.3, 0.2, 0.15, 1.0)
+metallic = 0.2
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="mat_13"]
+albedo_color = Color(0.82, 0.82, 0.8, 1.0)
+metallic = 0.1
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="mat_scorch"]
+albedo_color = Color(0.08, 0.06, 0.05, 1)
+metallic = 0.1
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_signal"]
+albedo_color = Color(1.0, 0.6, 0.15, 1)
+emission_enabled = true
+emission = Color(1.0, 0.6, 0.15, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="BoxMesh" id="mesh_torn1"]
+size = Vector3(1.6, 1.2, 0.06)
+
+[sub_resource type="BoxMesh" id="mesh_torn2"]
+size = Vector3(1.2, 0.9, 0.06)
+
+[sub_resource type="BoxMesh" id="mesh_scorch1"]
+size = Vector3(1.8, 1.0, 0.04)
+
+[sub_resource type="BoxMesh" id="mesh_scorch2"]
+size = Vector3(1.2, 0.8, 0.04)
+
+[sub_resource type="BoxMesh" id="mesh_breach"]
+size = Vector3(1.4, 1.0, 0.06)
+
+[sub_resource type="CylinderMesh" id="mesh_pipe"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.8
+
+[sub_resource type="BoxMesh" id="mesh_breachframe_h"]
+size = Vector3(1.5, 0.08, 0.08)
+
+[sub_resource type="BoxMesh" id="mesh_breachframe_v"]
+size = Vector3(0.08, 1.1, 0.08)
+
+[sub_resource type="BoxMesh" id="mesh_logframe"]
+size = Vector3(0.62, 0.47, 0.04)
+
+[sub_resource type="SphereMesh" id="mesh_logbeacon"]
+radius = 0.07
+height = 0.14
+
+[sub_resource type="TorusMesh" id="mesh_objring"]
+inner_radius = 0.4
+outer_radius = 0.5
+
+[sub_resource type="SphereMesh" id="mesh_objcore"]
+radius = 0.15
+height = 0.3
+
+[sub_resource type="CylinderMesh" id="mesh_bentant"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 1.6
+
+[sub_resource type="BoxMesh" id="mesh_loosepanel"]
+size = Vector3(1.4, 0.06, 1.0)
+
+[sub_resource type="BoxMesh" id="mesh_loosestrut"]
+size = Vector3(0.08, 0.08, 1.2)
+
+[sub_resource type="CylinderMesh" id="mesh_14"]
+size = Vector3(6, 2.5, 3)
+[sub_resource type="BoxMesh" id="mesh_15"]
+size = Vector3(3, 2, 2.5)
+[sub_resource type="BoxMesh" id="mesh_16"]
+size = Vector3(4, 0.08, 2)
+[sub_resource type="BoxMesh" id="mesh_17"]
+size = Vector3(3, 0.08, 1.5)
+[sub_resource type="CylinderMesh" id="mesh_18"]
+top_radius = 0.06
+bottom_radius = 0.06
+height = 3
+[sub_resource type="BoxMesh" id="mesh_19"]
+size = Vector3(0.5, 0.35, 0.08)
+[sub_resource type="BoxShape3D" id="shape_20"]
+size = Vector3(0.6, 0.45, 0.3)
+[sub_resource type="BoxMesh" id="mesh_21"]
+size = Vector3(0.5, 0.35, 0.08)
+[sub_resource type="BoxShape3D" id="shape_22"]
+size = Vector3(0.6, 0.45, 0.3)
+[sub_resource type="BoxMesh" id="mesh_23"]
+size = Vector3(0.5, 0.35, 0.08)
+[sub_resource type="BoxShape3D" id="shape_24"]
+size = Vector3(0.6, 0.45, 0.3)
+[sub_resource type="SphereMesh" id="mesh_25"]
+radius = 0.3
+height = 0.6
+[sub_resource type="BoxShape3D" id="shape_26"]
+size = Vector3(6, 2.5, 3)
+[sub_resource type="BoxShape3D" id="shape_27"]
+size = Vector3(3, 2, 2.5)
+[node name="DerelictAsset" type="Node3D"]
+
+[node name="HullMain" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.990268, -0.139173, 0, 0.139173, 0.990268, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_14")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="HullBroken" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 0, 0, 1, -4, 0.5, 0)
+mesh = SubResource("mesh_15")
+surface_material_override/0 = SubResource("mat_12")
+
+[node name="Panel1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.965926, -0.258819, 0, 0.23457, 0.875426, -0.422618, 0.109382, 0.408218, 0.906308, 3, 2.2, 1)
+mesh = SubResource("mesh_16")
+surface_material_override/0 = SubResource("mat_10")
+
+[node name="Panel2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.939693, -0.17101, 0.296198, 0, 0.866025, 0.5, -0.34202, -0.469846, 0.813798, -2, -2, 1.5)
+mesh = SubResource("mesh_17")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Antenna" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.906308, 0.422618, 0, -0.422618, 0.906308, 0, 0, 0, 1, 1, 2.5, -1)
+mesh = SubResource("mesh_18")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Log1" type="Area3D" parent="." groups=["interactable"]]
+metadata/log_id = "derelict_log_1"
+metadata/target_id = "derelict_log"
+metadata/log_text = "Log 1: The array kept tripping. We logged it, nobody came. If you find this, the signal is not ours."
+metadata/log_index = 1
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.5, 1.6)
+collision_layer = 8
+collision_mask = 2
+
+[node name="LogMesh" type="MeshInstance3D" parent="Log1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_19")
+surface_material_override/0 = SubResource("mat_9")
+
+[node name="LogShape" type="CollisionShape3D" parent="Log1"]
+shape = SubResource("shape_20")
+
+[node name="Log2" type="Area3D" parent="." groups=["interactable"]]
+metadata/log_id = "derelict_log_2"
+metadata/target_id = "derelict_log"
+metadata/log_text = "Log 2: Rations short, spirits fine. The repeating signal started after the storm. We never found the source."
+metadata/log_index = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.5, 1.4)
+collision_layer = 8
+collision_mask = 2
+
+[node name="LogMesh" type="MeshInstance3D" parent="Log2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_21")
+surface_material_override/0 = SubResource("mat_9")
+
+[node name="LogShape" type="CollisionShape3D" parent="Log2"]
+shape = SubResource("shape_22")
+
+[node name="Log3" type="Area3D" parent="." groups=["interactable"]]
+metadata/log_id = "derelict_log_3"
+metadata/target_id = "derelict_log"
+metadata/log_text = "Log 3: Leaving the beacon on. Someone honest will read this. Do not trust the easy explanation."
+metadata/log_index = 3
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 1.8)
+collision_layer = 8
+collision_mask = 2
+
+[node name="LogMesh" type="MeshInstance3D" parent="Log3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_23")
+surface_material_override/0 = SubResource("mat_9")
+
+[node name="LogShape" type="CollisionShape3D" parent="Log3"]
+shape = SubResource("shape_24")
+
+[node name="UnusualObject" type="Node3D" parent="." groups=["mission_object"]]
+metadata/object_id = "unusual_object"
+metadata/objective_id = "photo_object"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1, -1.5)
+
+[node name="ObjectMesh" type="MeshInstance3D" parent="UnusualObject"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_25")
+surface_material_override/0 = SubResource("mat_11")
+
+[node name="Colliders" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Collider1" type="CollisionShape3D" parent="Colliders"]
+transform = Transform3D(0.990268, -0.139173, 0, 0.139173, 0.990268, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("shape_26")
+
+[node name="Collider2" type="CollisionShape3D" parent="Colliders"]
+transform = Transform3D(0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 0, 0, 1, -4, 0.5, 0)
+shape = SubResource("shape_27")
+
+[node name="TornPanel1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.99, -0.14, 0, 0.14, 0.99, 0, 0.3, 0, 0.95, 1.2, 1.15, 1.45)
+mesh = SubResource("mesh_torn1")
+surface_material_override/0 = SubResource("mat_12")
+
+[node name="TornPanel2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, -0.17, 0.3, 0, 0.87, 0.5, -0.34, -0.47, 0.81, -1.8, -1.0, 1.4)
+mesh = SubResource("mesh_torn2")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="ScorchA" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.3, 1.53)
+mesh = SubResource("mesh_scorch1")
+surface_material_override/0 = SubResource("mat_scorch")
+
+[node name="ScorchB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.6, 1.35)
+mesh = SubResource("mesh_scorch2")
+surface_material_override/0 = SubResource("mat_scorch")
+
+[node name="ScorchC" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, -0.7, 1.2)
+mesh = SubResource("mesh_scorch2")
+surface_material_override/0 = SubResource("mat_scorch")
+
+[node name="Breach" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.4, 1.52)
+mesh = SubResource("mesh_breach")
+surface_material_override/0 = SubResource("mat_6")
+
+[node name="BreachPipe1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 6.12323e-17, -1, 0, 1, 6.12323e-17, -2.8, 0.4, 1.45)
+mesh = SubResource("mesh_pipe")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="BreachPipe2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 6.12323e-17, -1, 0, 1, 6.12323e-17, -2.4, 0.4, 1.45)
+mesh = SubResource("mesh_pipe")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="BreachFrameT" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.95, 1.5)
+mesh = SubResource("mesh_breachframe_h")
+surface_material_override/0 = SubResource("mat_12")
+
+[node name="BreachFrameB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, -0.15, 1.5)
+mesh = SubResource("mesh_breachframe_h")
+surface_material_override/0 = SubResource("mat_12")
+
+[node name="BreachFrameL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.32, 0.4, 1.5)
+mesh = SubResource("mesh_breachframe_v")
+surface_material_override/0 = SubResource("mat_12")
+
+[node name="BreachFrameR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.88, 0.4, 1.5)
+mesh = SubResource("mesh_breachframe_v")
+surface_material_override/0 = SubResource("mat_12")
+
+[node name="LogFrame1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.5, 1.54)
+mesh = SubResource("mesh_logframe")
+surface_material_override/0 = SubResource("mat_signal")
+
+[node name="LogBeacon1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.85, 1.6)
+mesh = SubResource("mesh_logbeacon")
+surface_material_override/0 = SubResource("mat_signal")
+
+[node name="LogFrame2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.5, 1.34)
+mesh = SubResource("mesh_logframe")
+surface_material_override/0 = SubResource("mat_signal")
+
+[node name="LogBeacon2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.85, 1.4)
+mesh = SubResource("mesh_logbeacon")
+surface_material_override/0 = SubResource("mat_signal")
+
+[node name="LogFrame3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 1.74)
+mesh = SubResource("mesh_logframe")
+surface_material_override/0 = SubResource("mat_signal")
+
+[node name="LogBeacon3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.65, 1.8)
+mesh = SubResource("mesh_logbeacon")
+surface_material_override/0 = SubResource("mat_signal")
+
+[node name="ObjectRing" type="MeshInstance3D" parent="UnusualObject"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_objring")
+surface_material_override/0 = SubResource("mat_signal")
+
+[node name="ObjectCore2" type="MeshInstance3D" parent="UnusualObject"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+mesh = SubResource("mesh_objcore")
+surface_material_override/0 = SubResource("mat_signal")
+
+[node name="ObjectLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.8, -1.5)
+text = "SIGNAL SOURCE"
+pixel_size = 0.0025
+font_size = 48
+modulate = Color(0.92, 0.92, 0.92, 1)
+outline_size = 6
+outline_modulate = Color(0, 0, 0, 1)
+double_sided = true
+
+[node name="BentAntenna" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.83, 0.55, 0, -0.55, 0.83, 0, 0, 0, 1, 1.6, 3.2, -1)
+mesh = SubResource("mesh_bentant")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="LoosePanel" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, -0.17, 0.3, 0, 0.87, 0.5, -0.34, -0.47, 0.81, 4.5, 1.8, 2.5)
+mesh = SubResource("mesh_loosepanel")
+surface_material_override/0 = SubResource("mat_10")
+
+[node name="LooseStrut" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, -0.17, 0.3, 0, 0.87, 0.5, -0.34, -0.47, 0.81, 3.8, 1.4, 2.0)
+mesh = SubResource("mesh_loosestrut")
+surface_material_override/0 = SubResource("mat_3")

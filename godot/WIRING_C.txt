@@ -1,0 +1,220 @@
+# ORBIT ZERO — Module C wiring note (missions / NPCs / world / EVA / docking)
+# Owner: Module C. Autoloads: MissionManager, EventDirector (appended to
+# project.godot [autoload] by Module C; GameState/SaveSystem/AudioManager
+# are Module D's and were already present).
+
+## Autoloads
+- MissionManager = *res://scripts/missions/mission_manager.gd
+- EventDirector = *res://scripts/missions/event_director.gd
+Both load their JSON in _ready() and work standalone without GameState
+(local fallback dicts + push_warning, no crash) so they can be tested
+in a /tmp copy without the player scene.
+
+## Data files (schemas)
+- data/missions.json: {"missions":[{id,title,chapter(1-5),briefing,
+  required_equipment[],objectives[{id,text,type,target_id,optional,
+  checkpoint}],rewards{credits,reputation{},unlocks[]},follow_up,
+  repeatable?}]}. 17 missions: First Shift, A Loose End, Station Arrival,
+  Payload Delivery, Outside Inspection, Replace the Unit, Orbital
+  Photography, Lost Cargo, Unusual Signal + 8 side jobs (cargo_delivery,
+  repair_small, inspection, science_experiment, photo_earth, zero_g_hoops,
+  tool_recovery, station_errand). Objective types: reach,grab,secure,use,
+  talk,dock,repair,photo,deliver,inspect,custom.
+- data/npcs.json: {"npcs":[{id,name,role,station,location,
+  schedule[{state:work|break|radio,place,duration_s}],dialogue{
+  greeting,greeting_high_trust,job_offer,help,completion,discovery},
+  trust_thresholds{job_offer,equipment,access},dialogue_only?}]}.
+  7 entries: reyes, okafor, park, novak, haddad, chen, mission_control
+  (dialogue-only, radio). NPC script reads dialogue keys by these names.
+- data/events.json: {"events":[{id,family,context[],cooldown_s,
+  description,effect}]}. 9 events per CONTRACTS.md. Effects are
+  GameState flags + HUD/radio text; the integrator wires world changes.
+- data/upgrades.json: {"upgrades":[{id,name,cost_credits,description,
+  effect{flag,value},requires}]}. 8 upgrades: nav_display, camera_system,
+  storage_rack, tool_kit, eva_carrier, arm_camera, science_module, comms.
+  Buying/applying upgrades is integrator/Module D work: set the
+  effect.flag in GameState.flags and deduct cost_credits. This module
+  only defines the data.
+
+## MissionManager API (CONTRACTS.md, exact)
+- load_missions()
+- start_mission(id)->bool
+- get_current_mission()->Dictionary, get_current_objective()->Dictionary
+- complete_objective(id:String) — completes the current objective when
+  id matches it, or jumps to a named objective in the active mission.
+- advance_objective(), complete_mission(), restart_at_checkpoint()->bool
+- get_mission(id)->Dictionary
+- Extras: get_all_mission_ids(), get_progress(), is_mission_completed(id),
+  get_credits(), get_reputation(), get_local_flags(), fail_mission(reason).
+- Signals: objective_changed(text), mission_started(id),
+  mission_completed(id,rewards), mission_failed(id,reason).
+- Progress flags in GameState.flags: "mission_<id>_started",
+  "mission_<id>_objective_<n>" (bool per objective index),
+  "mission_<id>_completed", "mission_<id>_restarted",
+  "unlock_<unlock_id>". Rewards applied via GameState.add_credits /
+  add_reputation when present, else local fallback.
+- restart_at_checkpoint(): resets to the last checkpoint objective at or
+  before the current index (objective 0 if none), clears later objective
+  flags, sets "mission_<id>_needs_respawn", and calls
+  respawn_mission_objects(mission_id) on any node in group
+  "object_spawner" (Module B's spawner, if present). Fail-forward: no
+  mission is permanently failed by a lost object.
+
+## EventDirector API (CONTRACTS.md, exact)
+- request_event(context:String)->void — picks the next eligible event
+  for the context (or "any"), respecting cooldowns, in deterministic
+  round-robin order; never stacks a second traffic/station event within
+  60 s of the last one.
+- trigger_event(id:String), get_cooldown(id:String)->float (seconds
+  remaining, 0 when ready).
+- Signal: event_triggered(id, description). Sets GameState flags
+  "event_<id>_active" / "event_<id>_last". Extras: get_event(id),
+  get_all_event_ids(), load_events().
+
+## NPCs
+- Scene: scenes/npc/npc.tscn — root CharacterBody3D "NPC", group "npc",
+  script scripts/npcs/npc.gd, CapsuleShape3D + body/head meshes,
+  Label3D "Nameplate" (billboard), Area3D "TalkArea" (talk radius,
+  group "interactable"). Integrator: instance the scene, set exported
+  npc_id (default "reyes") BEFORE adding to tree (or set then call
+  _load_data via _ready on re-add), place at a station marker.
+- npc.gd: talk()->Dictionary {npc_id,name,role,greeting,job_offer,help,
+  completion,discovery,schedule_state,schedule_place,trust,
+  dialogue_only} + signal talked_to(npc_id). Greeting switches to
+  greeting_high_trust when GameState reputation (station + npc) >=
+  trust_thresholds.job_offer. Schedule: timer state machine over
+  data schedule entries; get_schedule_state()/get_schedule_place()/
+  advance_schedule(). Markers: nodes in group "npc_marker" with
+  metadata npc_id == this NPC are walked between (lerp); without
+  markers the NPC idles (bob + slow turn). Station scene provides 6
+  such markers (Reyes/Okafor/Park/Haddad/Novak/Chen). Mission Control
+  has no scene instance: dialogue-only, talk via data only (Module D
+  radio UI reads npcs.json entry "mission_control" directly).
+- Dialogue UI is Module D's: it calls talk() and displays the dict.
+
+## World scenes + offsets (CONTRACTS.md — do not invent new offsets)
+- scenes/world/station.tscn — root "MeridianStation" (0,0,-400).
+  Ring/spine/modules, solar panels, docking port Node3D group
+  "dock_target" metadata dock_id="meridian_station", MissionBoard
+  Area3D group "interactable" metadata board/board_id, 6 NPC markers
+  (group "npc_marker", metadata npc_id), interior social area
+  (floor/table/seats/consoles), StaticBody3D colliders, 43 nodes.
+- scenes/world/cargo_vehicle.tscn — root "KestrelHauler" (180,40,-300),
+  dock_target metadata dock_id="kestrel_hauler", 20 nodes.
+- scenes/world/satellite_worksite.tscn — root "SatelliteWorksite"
+  (-160,60,-350). ReplaceableModule Node3D group "mission_object"
+  metadata module_id="kestrel2_unit", objective_id="replace_unit",
+  module_state="damaged"; spare unit + handrails (group "handrail").
+- scenes/world/debris_field.tscn — root "DebrisField" (0,-80,-500),
+  24 RigidBody3D debris (group "physics_object", slow velocities),
+  74 nodes.
+- scenes/world/derelict_asset.tscn — root "DerelictAsset"
+  (-320,-40,-450). 3 log Area3Ds group "interactable" metadata
+  log_id="derelict_log_1..3"; UnusualObject group "mission_object"
+  metadata object_id="unusual_object".
+- scenes/world/work_platform.tscn — root "WorkPlatform" (120,-60,-380).
+  Platform, handrails (group "handrail"), Hoop1/Hoop2 torus rings
+  group "mission_object" metadata hoop_id/objective_id, HoopBall
+  RigidBody3D group "physics_object", console.
+- WorldManager: scripts/world/world_manager.gd (plain Node, NOT an
+  autoload — integrator instances it once). load_location(id)->Node
+  (instances scene, positions at the offset above, adds as child when
+  in tree), get_location_offset(id)->Vector3,
+  get_location_scene_path(id), unload_location(id),
+  set_simulation_tier(id,"near"|"far"|"off") /
+  get_simulation_tier(id). Simulation tiers are a STUB: "far" only
+  runs a bounded rail drift in _process (no physics off-screen);
+  "off" does nothing; full streaming/LOD is integrator work.
+- All world scenes use direct StandardMaterial3D sub-resources with
+  restrained colours (roughness 0.5-0.95, metallic 0-0.7). OZMaterials
+  (Module A, scripts/materials/materials.gd) did not exist at build
+  time, so no preload dependency was taken; if the integrator wants
+  OZMaterials, swap the sub-resources — do not expect this module's
+  scenes to call OZMaterials.
+
+## Docking + travel
+- scripts/world/docking.gd (Node, integrator instances one, e.g. on the
+  shuttle/player). Static pure logic, no scene dependency:
+  evaluate_dock(player_velocity, player_basis, target_basis,
+  distance)->Dictionary {aligned,speed_ok,distance_ok,progress,
+  alignment_dot,relative_speed,capture_ready}. Alignment dot = dot of
+  the two -Z forward vectors; aligned when > 0.95. Capture when
+  distance < 3 m AND relative speed < 0.5 m/s AND aligned.
+  Instance API: check_capture(...,dock_id)->Dictionary (emits
+  docked(dock_id) once and sets GameState flag "docked_<dock_id>"),
+  reset_capture(), set_assisted_mode(bool), assisted_mode var,
+  apply_assist(velocity,player_basis,target_basis,delta)->Vector3
+  (assisted: damps velocity; advanced: returns it unchanged).
+  Alignment assist torque is Module B's player controller, not here.
+- scripts/world/travel_console.gd (Area3D, group "interactable").
+  Signal: travel_requested(destination_id:String). use(destination_id="")
+  emits it (default: first destination). interact() = use(). Exported
+  destinations list (6 locations). Module D UI listens to
+  travel_requested and shows the travel picker; this script owns no UI.
+
+## EVA + airlock
+- scripts/eva/eva_controller.gd (Node3D) + scenes/eva_suit.tscn (root
+  "EVASuit", script attached, simple suit meshes).
+  Flow: prepare_suit() (sets flag "suit_prepped") -> attach_tether(anchor)
+  (sets flag "tether_attached") -> start_eva()->bool (refuses without
+  both flags) -> _process depletes O2 0.5/s; signals o2_warning(level)
+  at 30, o2_critical(level) at 10, eva_started/eva_ended,
+  tether_taut(distance), module_replaced(module_id). At O2 0: holds
+  at 0, sets flag "o2_empty", keeps prompting return — never hard-fails.
+  end_eva() clears "eva_active". Helpers: is_eva_active(),
+  tether_distance(), eva_move(velocity,input_dir,delta) (accel 1.5,
+  lower than interior thrusters; reuses the player's velocity),
+  inspect_hold(delta,target)->bool (2 s hold, range 3 m, group
+  "mission_object"; completes the target's objective via MissionManager
+  when present), replace_module(target)->bool (only
+  module_id="kestrel2_unit" within 3 m; sets metadata module_state=
+  "replaced", flag "kestrel2_unit_replaced", completes objective
+  "replace_unit" via MissionManager, emits module_replaced).
+  Tether: tries Module B's tether.gd at runtime via
+  ResourceLoader.exists on res://scripts/physics/tether.gd,
+  res://scripts/player/tether.gd, res://scripts/tether.gd
+  (has_tether_script()); none existed at build time, so the fallback
+  is a 12 m length check against the anchor node. If Module B lands
+  tether.gd at one of those paths, the controller detects it; the
+  length check remains the fallback.
+- scripts/eva/airlock.gd (Node3D; integrator attaches it to the
+  shuttle airlock node). States pressurised/depressurising/vacuum/
+  repressurising (3 s timers). start_depressurise()/start_repressurise()
+  ->bool, is_safe_to_open() (vacuum only), open_hatch()->bool (only in
+  vacuum; sets hatch_locked=false), close_hatch(), get_state().
+  Signals: cycle_state_changed(state), cycle_complete(state).
+  hatch_locked is true in every state except after a successful
+  open_hatch() in vacuum.
+
+## Robotic arm — P3, BASIC / PARTIAL
+- scenes/robotic_arm.tscn + scripts/world/robotic_arm.gd. Root
+  "RoboticArm", 3 joints (Joint1/Joint2/Joint3 Node3Ds), Gripper
+  Node3D, TargetMarker. BASIC/PARTIAL: guided arm only — no IK, no
+  collision-aware pathing, no force feedback (labelled in code comments
+  and here). API: set_arm_active(bool), rotate_joint(index,angle_rad),
+  get_joint_count(), grab_payload()->bool (nearest group
+  "physics_object" within 3 m of the gripper), release_payload(),
+  get_held(), move_to_target(marker) (yaws base toward marker, lerps
+  held payload toward it; call repeatedly). While arm_active, input
+  actions move_forward/move_back/move_left/move_right (if they exist)
+  rotate joints 1/0; guarded so a missing action map never crashes.
+
+## Signals Module D / integrator must listen to
+- MissionManager: objective_changed, mission_started, mission_completed,
+  mission_failed.
+- EventDirector: event_triggered.
+- NPC: talked_to. TravelConsole: travel_requested. Docking: docked.
+- EVA: eva_started, eva_ended, o2_warning, o2_critical, tether_taut,
+  module_replaced. Airlock: cycle_state_changed, cycle_complete.
+
+## Stubs / not done by Module C
+- Simulation tiers: far-field rail stub only (see WorldManager).
+- Robotic arm: basic/partial, no IK (P3).
+- Upgrade purchase/apply logic: data only; Module D/integrator applies
+  effect flags and deducts credits.
+- Event world effects: flags + signal only; integrator wires spawns /
+  switch changes / radio text (Module D HUD/AudioManager).
+- Dialogue UI, travel UI, HUD: Module D.
+- OZMaterials / tether.gd did not exist at build time: scenes use
+  direct materials; EVA uses the tether length fallback (see above).
+- No .godot/ copied anywhere; tests were run in a private /tmp copy.

@@ -1,0 +1,103 @@
+{
+ "upgrades": [
+  {
+   "cost_credits": 80,
+   "description": "Cleaner nav display with route markers and relative-motion readouts.",
+   "effect": {
+    "flag": "upgrade_nav_display",
+    "value": true
+   },
+   "id": "nav_display",
+   "name": "Nav Display",
+   "requires": ""
+  },
+  {
+   "cost_credits": 120,
+   "description": "Camera system upgrade: steadier framing, better low-light shots.",
+   "effect": {
+    "flag": "upgrade_camera_system",
+    "value": true
+   },
+   "id": "camera_system",
+   "name": "Camera System",
+   "requires": ""
+  },
+  {
+   "cost_credits": 60,
+   "description": "An extra storage rack in the middeck for secured objects.",
+   "effect": {
+    "flag": "upgrade_storage_rack",
+    "value": true
+   },
+   "id": "storage_rack",
+   "name": "Storage Rack",
+   "requires": ""
+  },
+  {
+   "cost_credits": 70,
+   "description": "A fuller tool kit: spares, fasteners, and a second driver set.",
+   "effect": {
+    "flag": "upgrade_tool_kit",
+    "value": true
+   },
+   "id": "tool_kit",
+   "name": "Tool Kit",
+   "requires": ""
+  },
+  {
+   "cost_credits": 150,
+   "description": "EVA carrier: more tether reach and spare-unit storage for outside work.",
+   "effect": {
+    "flag": "upgrade_eva_carrier",
+    "value": true
+   },
+   "id": "eva_carrier",
+   "name": "EVA Carrier",
+   "requires": "replace_the_unit"
+  },
+  {
+   "cost_credits": 140,
+   "description": "A camera on the robotic arm so guided work can be seen up close.",
+   "effect": {
+    "flag": "upgrade_arm_camera",
+    "value": true
+   },
+   "id": "arm_camera",
+   "name": "Robotic-Arm Camera",
+   "requires": ""
+  },
+  {
+   "cost_credits": 130,
+   "description": "Science module kit for running experiments in the shuttle and on the station.",
+   "effect": {
+    "flag": "upgrade_science_module",
+    "value": true
+   },
+   "id": "science_module",
+   "name": "Science Module",
+   "requires": ""
+  },
+  {
+   "cost_credits": 90,
+   "description": "Clearer comms with the station and Mission Control, fewer dropouts.",
+   "effect": {
+    "flag": "upgrade_comms",
+    "value": true
+   },
+   "id": "comms",
+   "name": "Comms Upgrade",
+   "requires": ""
+  },
+  {
+   "cost_credits": 100,
+   "description": "Advanced docking mode: no assist damping, full manual control. Owned once bought; assisted mode is the default before that.",
+   "effect": {
+    "flag": "upgrade_advanced_docking",
+    "value": true
+   },
+   "id": "advanced_docking",
+   "name": "Advanced Docking",
+   "requires": "station_arrival"
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/title_screen.gd" id="1"]
+
+[node name="TitleScreen" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.05, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainVBox" type="VBoxContainer" parent="CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/MainVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.85, 1)
+theme_override_font_sizes/font_size = 64
+text = "ORBIT ZERO"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="CenterContainer/MainVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.74, 0.78, 1)
+theme_override_font_sizes/font_size = 16
+text = "A fictional story in low Earth orbit. No NASA affiliation."
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="CenterContainer/MainVBox"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="NewGameButton" type="Button" parent="CenterContainer/MainVBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+text = "New Game"
+
+[node name="ContinueButton" type="Button" parent="CenterContainer/MainVBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+text = "Continue"
+
+[node name="HowToPlayButton" type="Button" parent="CenterContainer/MainVBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+text = "How to Play"
+
+[node name="SettingsButton" type="Button" parent="CenterContainer/MainVBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+text = "Settings"
+
+[node name="QuitButton" type="Button" parent="CenterContainer/MainVBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+text = "Quit"
+
+[node name="FootnoteLabel" type="Label" parent="CenterContainer/MainVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.58, 0.62, 1)
+theme_override_font_sizes/font_size = 13
+text = "Fictional craft and crew."
+horizontal_alignment = 1
+
+[node name="HowToOverlay" type="CenterContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HowToPanel" type="PanelContainer" parent="HowToOverlay"]
+custom_minimum_size = Vector2(640, 420)
+layout_mode = 2
+
+[node name="HowToVBox" type="VBoxContainer" parent="HowToOverlay/HowToPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HowToTitle" type="Label" parent="HowToOverlay/HowToPanel/HowToVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "HOW TO PLAY"
+
+[node name="ControlsLabel" type="Label" parent="HowToOverlay/HowToPanel/HowToVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 15
+text = "Controls load here."
+autowrap_mode = 2
+
+[node name="HowToCloseButton" type="Button" parent="HowToOverlay/HowToPanel/HowToVBox"]
+layout_mode = 2
+text = "Close"

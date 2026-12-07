@@ -1,0 +1,889 @@
+[gd_scene load_steps=78 format=3]
+[ext_resource type="Script" path="res://scripts/physics/physics_object.gd" id="phys_script"]
+
+[sub_resource type="BoxMesh" id="mesh_wreckhull"]
+size = Vector3(2.6, 1.4, 1.8)
+
+[sub_resource type="BoxMesh" id="mesh_wreckpanel"]
+size = Vector3(1.8, 0.08, 1.2)
+
+[sub_resource type="CylinderMesh" id="mesh_wreckmast"]
+top_radius = 0.07
+bottom_radius = 0.07
+height = 2.2
+
+[sub_resource type="SphereMesh" id="mesh_wreckbeacon"]
+radius = 0.18
+height = 0.36
+
+[sub_resource type="BoxMesh" id="mesh_wreck1"]
+size = Vector3(1.4, 0.5, 0.9)
+
+[sub_resource type="BoxMesh" id="mesh_wreck2"]
+size = Vector3(0.9, 0.9, 0.6)
+
+[sub_resource type="CylinderMesh" id="mesh_wreck3"]
+top_radius = 0.3
+bottom_radius = 0.3
+height = 0.8
+
+[sub_resource type="BoxMesh" id="mesh_wreck4"]
+size = Vector3(2.0, 0.15, 0.7)
+
+[sub_resource type="BoxMesh" id="mesh_wreck5"]
+size = Vector3(0.8, 0.4, 1.6)
+
+[sub_resource type="BoxMesh" id="mesh_wreck6"]
+size = Vector3(1.1, 1.1, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="mat_1"]
+albedo_color = Color(0.75, 0.76, 0.77, 1.0)
+metallic = 0.35
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="mat_2"]
+albedo_color = Color(0.55, 0.54, 0.52, 1.0)
+metallic = 0.3
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_3"]
+albedo_color = Color(0.22, 0.23, 0.24, 1.0)
+metallic = 0.7
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="mat_4"]
+albedo_color = Color(0.35, 0.36, 0.37, 1.0)
+metallic = 0.2
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_5"]
+albedo_color = Color(0.45, 0.38, 0.32, 1.0)
+metallic = 0.0
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="mat_6"]
+albedo_color = Color(0.18, 0.18, 0.19, 1.0)
+metallic = 0.05
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="mat_7"]
+albedo_color = Color(0.62, 0.62, 0.6, 1.0)
+metallic = 0.05
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_8"]
+albedo_color = Color(0.6, 0.75, 0.85, 0.35)
+metallic = 0.1
+roughness = 0.1
+transparency = 1
+[sub_resource type="StandardMaterial3D" id="mat_9"]
+albedo_color = Color(0.08, 0.12, 0.14, 1.0)
+metallic = 0.1
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.2, 0.5, 0.5, 1)
+emission_energy_multiplier = 0.6
+[sub_resource type="StandardMaterial3D" id="mat_10"]
+albedo_color = Color(0.3, 0.42, 0.55, 1.0)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_11"]
+albedo_color = Color(0.65, 0.45, 0.28, 1.0)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_12"]
+albedo_color = Color(0.3, 0.2, 0.15, 1.0)
+metallic = 0.2
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="mat_13"]
+albedo_color = Color(0.82, 0.82, 0.8, 1.0)
+metallic = 0.1
+roughness = 0.7
+
+[sub_resource type="BoxMesh" id="mesh_14"]
+size = Vector3(0.381454, 0.228872, 0.381454)
+[sub_resource type="BoxShape3D" id="shape_15"]
+size = Vector3(0.381454, 0.228872, 0.381454)
+[sub_resource type="SphereMesh" id="mesh_16"]
+radius = 0.43133
+height = 0.86266
+[sub_resource type="SphereShape3D" id="shape_17"]
+radius = 0.43133
+[sub_resource type="BoxMesh" id="mesh_18"]
+size = Vector3(1.06064, 0.636386, 1.06064)
+[sub_resource type="BoxShape3D" id="shape_19"]
+size = Vector3(1.06064, 0.636386, 1.06064)
+[sub_resource type="SphereMesh" id="mesh_20"]
+radius = 0.263805
+height = 0.527609
+[sub_resource type="SphereShape3D" id="shape_21"]
+radius = 0.263805
+[sub_resource type="BoxMesh" id="mesh_22"]
+size = Vector3(0.884971, 0.530983, 0.884971)
+[sub_resource type="BoxShape3D" id="shape_23"]
+size = Vector3(0.884971, 0.530983, 0.884971)
+[sub_resource type="SphereMesh" id="mesh_24"]
+radius = 0.276387
+height = 0.552773
+[sub_resource type="SphereShape3D" id="shape_25"]
+radius = 0.276387
+[sub_resource type="BoxMesh" id="mesh_26"]
+size = Vector3(0.549174, 0.329504, 0.549174)
+[sub_resource type="BoxShape3D" id="shape_27"]
+size = Vector3(0.549174, 0.329504, 0.549174)
+[sub_resource type="SphereMesh" id="mesh_28"]
+radius = 0.331978
+height = 0.663955
+[sub_resource type="SphereShape3D" id="shape_29"]
+radius = 0.331978
+[sub_resource type="BoxMesh" id="mesh_30"]
+size = Vector3(0.821492, 0.492895, 0.821492)
+[sub_resource type="BoxShape3D" id="shape_31"]
+size = Vector3(0.821492, 0.492895, 0.821492)
+[sub_resource type="SphereMesh" id="mesh_32"]
+radius = 0.410022
+height = 0.820044
+[sub_resource type="SphereShape3D" id="shape_33"]
+radius = 0.410022
+[sub_resource type="BoxMesh" id="mesh_34"]
+size = Vector3(0.958799, 0.57528, 0.958799)
+[sub_resource type="BoxShape3D" id="shape_35"]
+size = Vector3(0.958799, 0.57528, 0.958799)
+[sub_resource type="SphereMesh" id="mesh_36"]
+radius = 0.377929
+height = 0.755859
+[sub_resource type="SphereShape3D" id="shape_37"]
+radius = 0.377929
+[sub_resource type="BoxMesh" id="mesh_38"]
+size = Vector3(0.732655, 0.439593, 0.732655)
+[sub_resource type="BoxShape3D" id="shape_39"]
+size = Vector3(0.732655, 0.439593, 0.732655)
+[sub_resource type="SphereMesh" id="mesh_40"]
+radius = 0.205509
+height = 0.411017
+[sub_resource type="SphereShape3D" id="shape_41"]
+radius = 0.205509
+[sub_resource type="BoxMesh" id="mesh_42"]
+size = Vector3(0.670357, 0.402214, 0.670357)
+[sub_resource type="BoxShape3D" id="shape_43"]
+size = Vector3(0.670357, 0.402214, 0.670357)
+[sub_resource type="SphereMesh" id="mesh_44"]
+radius = 0.341501
+height = 0.683002
+[sub_resource type="SphereShape3D" id="shape_45"]
+radius = 0.341501
+[sub_resource type="BoxMesh" id="mesh_46"]
+size = Vector3(1.02698, 0.616191, 1.02698)
+[sub_resource type="BoxShape3D" id="shape_47"]
+size = Vector3(1.02698, 0.616191, 1.02698)
+[sub_resource type="SphereMesh" id="mesh_48"]
+radius = 0.332283
+height = 0.664565
+[sub_resource type="SphereShape3D" id="shape_49"]
+radius = 0.332283
+[sub_resource type="BoxMesh" id="mesh_50"]
+size = Vector3(0.780608, 0.468365, 0.780608)
+[sub_resource type="BoxShape3D" id="shape_51"]
+size = Vector3(0.780608, 0.468365, 0.780608)
+[sub_resource type="SphereMesh" id="mesh_52"]
+radius = 0.268638
+height = 0.537275
+[sub_resource type="SphereShape3D" id="shape_53"]
+radius = 0.268638
+[sub_resource type="BoxMesh" id="mesh_54"]
+size = Vector3(0.575998, 0.345599, 0.575998)
+[sub_resource type="BoxShape3D" id="shape_55"]
+size = Vector3(0.575998, 0.345599, 0.575998)
+[sub_resource type="SphereMesh" id="mesh_56"]
+radius = 0.496537
+height = 0.993075
+[sub_resource type="SphereShape3D" id="shape_57"]
+radius = 0.496537
+[sub_resource type="BoxMesh" id="mesh_58"]
+size = Vector3(1.03603, 0.621618, 1.03603)
+[sub_resource type="BoxShape3D" id="shape_59"]
+size = Vector3(1.03603, 0.621618, 1.03603)
+[sub_resource type="SphereMesh" id="mesh_60"]
+radius = 0.505921
+height = 1.01184
+[sub_resource type="SphereShape3D" id="shape_61"]
+radius = 0.505921
+[sub_resource type="BoxMesh" id="mesh_62"]
+size = Vector3(3, 0.1, 2)
+
+[sub_resource type="BoxMesh" id="case_mesh"]
+size = Vector3(0.6, 0.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="case_shape"]
+size = Vector3(0.6, 0.4, 0.4)
+
+[sub_resource type="BoxMesh" id="pod_mesh"]
+size = Vector3(1.2, 0.8, 0.8)
+
+[sub_resource type="BoxShape3D" id="pod_shape"]
+size = Vector3(1.2, 0.8, 0.8)
+
+[node name="DebrisField" type="Node3D"]
+
+[node name="Debris01" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.320785, -0.912343, -0.254416, -0.914946, -0.229039, -0.332288, 0.244889, 0.33937, -0.908217, 3.06739, -5.22488, -4.94936)
+mass = 0.83
+linear_velocity = Vector3(-0.166, 0.095, 0.106)
+angular_velocity = Vector3(0.002, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris01"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_14")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris01"]
+shape = SubResource("shape_15")
+
+[node name="Debris02" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(-0.812865, -0.582208, -0.0168643, -0.473256, 0.677072, -0.563562, 0.339529, -0.450119, -0.825901, -10.4162, -3.31279, 3.29746)
+mass = 1.01
+linear_velocity = Vector3(0.027, -0.112, 0.054)
+angular_velocity = Vector3(-0.138, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris02"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_16")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris02"]
+shape = SubResource("shape_17")
+
+[node name="Debris03" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.499788, 0.607852, -0.617031, -0.816658, 0.0933505, -0.569522, -0.288585, 0.788544, 0.543063, 10.0587, -1.79746, -8.95961)
+mass = 1.07
+linear_velocity = Vector3(-0.242, 0.139, 0.062)
+angular_velocity = Vector3(0.021, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris03"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_18")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris03"]
+shape = SubResource("shape_19")
+
+[node name="Debris04" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.723675, 0.349242, 0.595251, 0.187149, 0.730881, -0.656345, -0.664281, 0.586381, 0.46356, 7.24691, 1.30372, 7.95757)
+mass = 0.65
+linear_velocity = Vector3(0.046, 0.082, -0.273)
+angular_velocity = Vector3(-0.089, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris04"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_20")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris04"]
+shape = SubResource("shape_21")
+
+[node name="Debris05" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.142347, 0.895171, -0.422382, -0.229676, -0.385209, -0.893792, -0.962801, 0.22424, 0.150766, 2.98506, -1.48685, -2.85602)
+mass = 0.75
+linear_velocity = Vector3(-0.174, -0.093, 0.262)
+angular_velocity = Vector3(-0.048, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris05"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_22")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris05"]
+shape = SubResource("shape_23")
+
+[node name="Debris06" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.600558, -0.795988, 0.0757162, 0.629186, 0.412017, -0.659066, 0.493412, 0.443447, 0.748264, 10.7695, 1.54, 1.25289)
+mass = 0.82
+linear_velocity = Vector3(0.111, 0.137, 0.166)
+angular_velocity = Vector3(0.177, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris06"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_24")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris06"]
+shape = SubResource("shape_25")
+
+[node name="Debris07" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.370757, -0.800426, 0.471018, 0.660817, -0.129004, -0.739378, 0.65258, 0.585386, 0.481106, 8.28009, -2.03854, 3.41965)
+mass = 1.38
+linear_velocity = Vector3(-0.063, 0.166, -0.025)
+angular_velocity = Vector3(0.159, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris07"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_26")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris07"]
+shape = SubResource("shape_27")
+
+[node name="Debris08" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.498534, -0.0100953, 0.866811, 0.57203, -0.747489, -0.337701, 0.651341, 0.664198, -0.366874, -2.21319, -3.08747, 10.9458)
+mass = 0.6
+linear_velocity = Vector3(0.006, -0.164, -0.272)
+angular_velocity = Vector3(-0.047, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris08"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_28")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris08"]
+shape = SubResource("shape_29")
+
+[node name="Debris09" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.543876, 0.645086, -0.536715, -0.401743, -0.361369, -0.841437, -0.736751, 0.673258, 0.062619, 10.9147, 0.320258, 10.3637)
+mass = 0.67
+linear_velocity = Vector3(0.216, -0.195, 0.132)
+angular_velocity = Vector3(-0.026, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris09"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_30")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris09"]
+shape = SubResource("shape_31")
+
+[node name="Debris10" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(-0.456993, 0.803814, -0.380841, -0.775957, -0.569579, -0.271054, -0.434796, 0.171646, 0.884019, -1.01808, 4.99198, 8.26876)
+mass = 1.41
+linear_velocity = Vector3(-0.142, 0.000, -0.193)
+angular_velocity = Vector3(-0.139, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_32")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris10"]
+shape = SubResource("shape_33")
+
+[node name="Debris11" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.910381, 0.350129, 0.220493, 0.371159, -0.926554, -0.0611498, 0.182888, 0.137507, -0.97347, 5.77522, 0.43317, 6.12981)
+mass = 0.96
+linear_velocity = Vector3(0.018, -0.200, -0.106)
+angular_velocity = Vector3(-0.177, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_34")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris11"]
+shape = SubResource("shape_35")
+
+[node name="Debris12" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.333954, -0.896545, -0.291, -0.739159, -0.0575133, -0.671071, 0.584909, 0.439203, -0.681896, 8.31622, 4.91644, -9.11565)
+mass = 0.9
+linear_velocity = Vector3(-0.008, -0.172, 0.156)
+angular_velocity = Vector3(0.149, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris12"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_36")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris12"]
+shape = SubResource("shape_37")
+
+[node name="Debris13" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(-0.0743396, 0.447723, -0.891077, -0.981037, -0.193219, -0.0152382, -0.178995, 0.873047, 0.453596, -1.69096, -3.17022, 0.864512)
+mass = 0.68
+linear_velocity = Vector3(0.138, -0.120, -0.113)
+angular_velocity = Vector3(-0.110, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris13"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_38")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris13"]
+shape = SubResource("shape_39")
+
+[node name="Debris14" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.947038, 0.233677, 0.220259, 0.321096, -0.680339, -0.658814, -0.00409909, 0.694647, -0.71934, -3.56212, 0.971394, -5.93747)
+mass = 0.86
+linear_velocity = Vector3(-0.168, -0.172, 0.079)
+angular_velocity = Vector3(0.068, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris14"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_40")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris14"]
+shape = SubResource("shape_41")
+
+[node name="Debris15" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.88434, 0.0576891, -0.463265, -0.246653, -0.784787, -0.56857, -0.396365, 0.617075, -0.67979, -6.28678, -4.04457, 9.58133)
+mass = 1.14
+linear_velocity = Vector3(0.043, -0.011, 0.171)
+angular_velocity = Vector3(-0.013, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris15"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_42")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris15"]
+shape = SubResource("shape_43")
+
+[node name="Debris16" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.753824, -0.154437, -0.638669, -0.510331, -0.74987, -0.421019, -0.413898, 0.643307, -0.644084, 5.03967, 1.90701, 10.6516)
+mass = 1.13
+linear_velocity = Vector3(-0.241, -0.039, -0.096)
+angular_velocity = Vector3(-0.089, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris16"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_44")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris16"]
+shape = SubResource("shape_45")
+
+[node name="Debris17" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.86621, 0.0835218, -0.492651, -0.0972469, 0.995258, -0.00225419, 0.490126, 0.0498614, 0.870224, -5.50424, 4.65592, -1.25112)
+mass = 1.77
+linear_velocity = Vector3(0.217, 0.020, -0.270)
+angular_velocity = Vector3(-0.133, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris17"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_46")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris17"]
+shape = SubResource("shape_47")
+
+[node name="Debris18" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.350085, 0.836259, 0.422032, 0.665834, 0.0947443, -0.74006, -0.658868, 0.540087, -0.523641, -0.315895, -3.14878, -2.17711)
+mass = 1.94
+linear_velocity = Vector3(-0.265, -0.048, 0.291)
+angular_velocity = Vector3(0.198, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris18"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_48")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris18"]
+shape = SubResource("shape_49")
+
+[node name="Debris19" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(-0.565302, 0.819505, -0.0940524, -0.0236094, -0.130047, -0.991227, -0.824546, -0.558122, 0.0928636, 1.2269, 2.40249, -7.59445)
+mass = 1.25
+linear_velocity = Vector3(-0.122, 0.187, 0.048)
+angular_velocity = Vector3(0.141, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris19"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_50")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris19"]
+shape = SubResource("shape_51")
+
+[node name="Debris20" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(-0.79152, -0.54734, 0.271873, 0.249767, -0.695725, -0.673486, 0.557775, -0.465173, 0.687388, -7.53649, 5.06857, -9.23753)
+mass = 1.39
+linear_velocity = Vector3(-0.189, 0.038, 0.105)
+angular_velocity = Vector3(0.048, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris20"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_52")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris20"]
+shape = SubResource("shape_53")
+
+[node name="Debris21" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.388545, -0.60737, 0.692917, 0.627894, -0.37585, -0.681532, 0.674375, 0.699885, 0.235329, -1.77705, 0.920398, 0.50122)
+mass = 0.97
+linear_velocity = Vector3(0.261, -0.118, 0.130)
+angular_velocity = Vector3(0.101, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris21"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_54")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris21"]
+shape = SubResource("shape_55")
+
+[node name="Debris22" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.966703, 0.214221, 0.139983, 0.245882, -0.625988, -0.740055, -0.0709077, 0.749832, -0.657817, -9.40406, -0.45886, 10.966)
+mass = 1.05
+linear_velocity = Vector3(0.298, -0.171, -0.172)
+angular_velocity = Vector3(-0.137, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris22"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_56")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris22"]
+shape = SubResource("shape_57")
+
+[node name="Debris23" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.0930721, -0.729016, -0.678139, -0.731241, 0.412201, -0.543486, 0.67574, 0.546467, -0.494722, 7.34239, 2.23894, 2.45691)
+mass = 0.7
+linear_velocity = Vector3(0.292, 0.062, -0.295)
+angular_velocity = Vector3(-0.154, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris23"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_58")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris23"]
+shape = SubResource("shape_59")
+
+[node name="Debris24" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(0.696756, -0.650695, -0.301873, -0.409066, -0.0147443, -0.912386, 0.589234, 0.759196, -0.27645, -8.64523, 0.585459, -5.00834)
+mass = 1.77
+linear_velocity = Vector3(0.063, 0.087, -0.178)
+angular_velocity = Vector3(-0.163, 0, 0)
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="Mesh" type="MeshInstance3D" parent="Debris24"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_60")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Shape" type="CollisionShape3D" parent="Debris24"]
+shape = SubResource("shape_61")
+
+[node name="LargePanel" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.866025, 0.17101, 0.469846, 0, 0.939693, -0.34202, -0.5, 0.296198, 0.813798, 8, -4, -8)
+mesh = SubResource("mesh_62")
+surface_material_override/0 = SubResource("mat_10")
+
+[node name="LostCargo" type="RigidBody3D" parent="." groups=["physics_object", "mission_object"]]
+metadata/fragile = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -4, 6)
+collision_layer = 4
+collision_mask = 5
+script = ExtResource("phys_script")
+object_id = "lost_cargo"
+mass_class = "medium"
+mission_critical = true
+
+[node name="Mesh" type="MeshInstance3D" parent="LostCargo"]
+mesh = SubResource("case_mesh")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="LostCargo"]
+shape = SubResource("case_shape")
+
+[node name="LostTool" type="RigidBody3D" parent="." groups=["physics_object", "mission_object"]]
+metadata/fragile = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 3, -8)
+collision_layer = 4
+collision_mask = 5
+script = ExtResource("phys_script")
+object_id = "lost_tool"
+mass_class = "light"
+mission_critical = false
+
+[node name="Mesh" type="MeshInstance3D" parent="LostTool"]
+mesh = SubResource("case_mesh")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="LostTool"]
+shape = SubResource("case_shape")
+
+[node name="Salvage1" type="RigidBody3D" parent="." groups=["physics_object", "mission_object"]]
+metadata/fragile = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 2, -4)
+collision_layer = 4
+collision_mask = 5
+script = ExtResource("phys_script")
+object_id = "salvage_1"
+mass_class = "medium"
+mission_critical = false
+
+[node name="Mesh" type="MeshInstance3D" parent="Salvage1"]
+mesh = SubResource("case_mesh")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Salvage1"]
+shape = SubResource("case_shape")
+
+[node name="Salvage2" type="RigidBody3D" parent="." groups=["physics_object", "mission_object"]]
+metadata/fragile = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, -6, 8)
+collision_layer = 4
+collision_mask = 5
+script = ExtResource("phys_script")
+object_id = "salvage_2"
+mass_class = "medium"
+mission_critical = false
+
+[node name="Mesh" type="MeshInstance3D" parent="Salvage2"]
+mesh = SubResource("case_mesh")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Salvage2"]
+shape = SubResource("case_shape")
+
+[node name="Salvage3" type="RigidBody3D" parent="." groups=["physics_object", "mission_object"]]
+metadata/fragile = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 6, 10)
+collision_layer = 4
+collision_mask = 5
+script = ExtResource("phys_script")
+object_id = "salvage_3"
+mass_class = "medium"
+mission_critical = false
+
+[node name="Mesh" type="MeshInstance3D" parent="Salvage3"]
+mesh = SubResource("case_mesh")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="Salvage3"]
+shape = SubResource("case_shape")
+
+[node name="StrandedPod" type="Area3D" parent="." groups=["interactable", "mission_object"]]
+metadata/target_id = "stranded_pod"
+metadata/inspect_text = "Stranded pod: one crew member inside, suit OK. Stabilise it, then report."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="StrandedPod"]
+mesh = SubResource("pod_mesh")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Shape" type="CollisionShape3D" parent="StrandedPod"]
+shape = SubResource("pod_shape")
+
+[node name="WreckHull" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.878, 0, -0.479, 0, 1, 0, 0.479, 0, 0.878, 0, 0, 0)
+mesh = SubResource("mesh_wreckhull")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="WreckPanel" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, -0.17, 0.3, 0, 0.87, 0.5, -0.34, -0.47, 0.81, 1.8, 0.6, 0.8)
+mesh = SubResource("mesh_wreckpanel")
+surface_material_override/0 = SubResource("mat_10")
+
+[node name="WreckMast" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, -0.17, 0.3, 0, 0.87, 0.5, -0.34, -0.47, 0.81, -1.2, 1.0, -0.6)
+mesh = SubResource("mesh_wreckmast")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="WreckBeacon" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+mesh = SubResource("mesh_wreckbeacon")
+surface_material_override/0 = SubResource("mat_9")
+
+[node name="WreckLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+light_color = Color(1, 0.6, 0.2, 1)
+light_energy = 1.2
+omni_range = 10.0
+
+[node name="DebrisLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0)
+text = "DEBRIS FIELD"
+pixel_size = 0.004
+font_size = 48
+modulate = Color(0.92, 0.92, 0.92, 1)
+outline_size = 6
+outline_modulate = Color(0, 0, 0, 1)
+double_sided = true
+
+[node name="WreckA" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.921, 0, -0.389, 0, 1, 0, 0.389, 0, 0.921, 3.2, 1.4, -2.0)
+mesh = SubResource("mesh_wreck1")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="WreckB" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.454, 0, -0.891, 0, 1, 0, 0.891, 0, 0.454, -3.6, -1.2, 1.6)
+mesh = SubResource("mesh_wreck2")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="WreckC" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.980, 0, -0.199, 0, 1, 0, 0.199, 0, 0.980, -1.8, 2.2, -3.4)
+mesh = SubResource("mesh_wreck3")
+surface_material_override/0 = SubResource("mat_10")
+
+[node name="WreckD" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.622, 0, -0.783, 0, 1, 0, 0.783, 0, 0.622, 2.6, -2.0, 2.8)
+mesh = SubResource("mesh_wreck4")
+surface_material_override/0 = SubResource("mat_12")
+
+[node name="WreckE" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.129, 0, -0.992, 0, 1, 0, 0.992, 0, -0.129, -2.8, 0.8, -2.6)
+mesh = SubResource("mesh_wreck5")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="WreckF" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.765, 0, -0.644, 0, 1, 0, 0.644, 0, 0.765, 4.2, -0.6, 1.2)
+mesh = SubResource("mesh_wreck6")
+surface_material_override/0 = SubResource("mat_10")
+
+[node name="WreckG" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.737, 0, -0.675, 0, 1, 0, 0.675, 0, -0.737, -4.4, 1.8, -0.8)
+mesh = SubResource("mesh_wreck1")
+surface_material_override/0 = SubResource("mat_12")
+
+[node name="WreckH" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.323, 0, -0.946, 0, 1, 0, 0.946, 0, -0.323, 1.2, -2.6, -3.8)
+mesh = SubResource("mesh_wreck2")
+surface_material_override/0 = SubResource("mat_2")

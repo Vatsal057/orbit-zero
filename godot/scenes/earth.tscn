@@ -1,0 +1,41 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/earth.gd" id="1_earth"]
+[ext_resource type="Shader" path="res://assets/shaders/earth.gdshader" id="2_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/atmosphere.gdshader" id="3_atmo"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_earth"]
+shader = ExtResource("2_shader")
+shader_parameter/sun_direction = Vector3(0.35, 0.45, -0.82)
+shader_parameter/cloud_speed = 0.008
+shader_parameter/city_light_strength = 1.8
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_atmo"]
+shader = ExtResource("3_atmo")
+
+[sub_resource type="SphereMesh" id="SphereMesh_earth"]
+material = SubResource("ShaderMaterial_earth")
+radius = 26.0
+height = 52.0
+radial_segments = 64
+rings = 32
+
+[sub_resource type="SphereMesh" id="SphereMesh_atmo"]
+material = SubResource("ShaderMaterial_atmo")
+radius = 26.4
+height = 52.8
+radial_segments = 48
+rings = 24
+
+[node name="Earth" type="Node3D"]
+script = ExtResource("1_earth")
+
+[node name="EarthMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("SphereMesh_earth")
+surface_material_override/0 = SubResource("ShaderMaterial_earth")
+
+[node name="AtmosphereShell" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("SphereMesh_atmo")
+surface_material_override/0 = SubResource("ShaderMaterial_atmo")

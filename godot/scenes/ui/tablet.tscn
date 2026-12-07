@@ -1,0 +1,288 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/tablet.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/tablet_map.gd" id="2"]
+
+[node name="Tablet" type="Control"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TabletPanel" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(760, 520)
+layout_mode = 2
+
+[node name="MainVBox" type="VBoxContainer" parent="CenterContainer/TabletPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderBox" type="HBoxContainer" parent="CenterContainer/TabletPanel/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TabletTitle" type="Label" parent="CenterContainer/TabletPanel/MainVBox/HeaderBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "MISSION TABLET"
+
+[node name="CloseButton" type="Button" parent="CenterContainer/TabletPanel/MainVBox/HeaderBox"]
+layout_mode = 2
+text = "Close"
+
+[node name="TabButtons" type="HBoxContainer" parent="CenterContainer/TabletPanel/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ObjectivesButton" type="Button" parent="CenterContainer/TabletPanel/MainVBox/TabButtons"]
+layout_mode = 2
+text = "Objectives"
+
+[node name="MapButton" type="Button" parent="CenterContainer/TabletPanel/MainVBox/TabButtons"]
+layout_mode = 2
+text = "Map"
+
+[node name="CrewButton" type="Button" parent="CenterContainer/TabletPanel/MainVBox/TabButtons"]
+layout_mode = 2
+text = "Crew"
+
+[node name="PhotosButton" type="Button" parent="CenterContainer/TabletPanel/MainVBox/TabButtons"]
+layout_mode = 2
+text = "Photos"
+
+[node name="SettingsButton" type="Button" parent="CenterContainer/TabletPanel/MainVBox/TabButtons"]
+layout_mode = 2
+text = "Settings"
+
+[node name="ContentArea" type="Control" parent="CenterContainer/TabletPanel/MainVBox"]
+custom_minimum_size = Vector2(720, 420)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ObjectivesPanel" type="Control" parent="CenterContainer/TabletPanel/MainVBox/ContentArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ObjectivesLabel" type="Label" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/ObjectivesPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 16
+text = "No active mission."
+autowrap_mode = 2
+vertical_alignment = 0
+
+[node name="MapPanel" type="Control" parent="CenterContainer/TabletPanel/MainVBox/ContentArea"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MapVBox" type="VBoxContainer" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/MapPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="MapLabel" type="Label" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/MapPanel/MapVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "NEIGHBOURHOOD SCHEMATIC (not to scale)"
+
+[node name="MapControl" type="Control" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/MapPanel/MapVBox"]
+custom_minimum_size = Vector2(700, 360)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2")
+
+[node name="CrewPanel" type="Control" parent="CenterContainer/TabletPanel/MainVBox/ContentArea"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CrewScroll" type="ScrollContainer" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/CrewPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CrewLabel" type="Label" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/CrewPanel/CrewScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Crew list loads here."
+autowrap_mode = 2
+
+[node name="PhotosPanel" type="Control" parent="CenterContainer/TabletPanel/MainVBox/ContentArea"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PhotosScroll" type="ScrollContainer" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/PhotosPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PhotosBox" type="VBoxContainer" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/PhotosPanel/PhotosScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="SettingsPanel" type="Control" parent="CenterContainer/TabletPanel/MainVBox/ContentArea"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SettingsBox" type="VBoxContainer" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="SensRow" type="HBoxContainer" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SensLabel" type="Label" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/SensRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+text = "Look sensitivity"
+
+[node name="SensitivitySlider" type="HSlider" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/SensRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.2
+max_value = 2.5
+step = 0.05
+value = 1.0
+
+[node name="SensValueLabel" type="Label" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/SensRow"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+text = "1.00"
+
+[node name="ThrustRow" type="HBoxContainer" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ThrustLabel" type="Label" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/ThrustRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+text = "Thrust acceleration"
+
+[node name="ThrustSlider" type="HSlider" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/ThrustRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 1.0
+max_value = 12.0
+step = 0.5
+value = 6.0
+
+[node name="ThrustValueLabel" type="Label" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/ThrustRow"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "6.0 m/s^2"
+
+[node name="AutoBrakeRow" type="HBoxContainer" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox"]
+layout_mode = 2
+
+[node name="AutoBrakeCheck" type="CheckButton" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/AutoBrakeRow"]
+layout_mode = 2
+text = "Auto-brake on"
+button_pressed = true
+
+[node name="ReducedMotionRow" type="HBoxContainer" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox"]
+layout_mode = 2
+
+[node name="ReducedMotionCheck" type="CheckButton" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/ReducedMotionRow"]
+layout_mode = 2
+text = "Reduced motion"
+
+[node name="VolumeRow" type="HBoxContainer" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="VolumeLabel" type="Label" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/VolumeRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+text = "Volume"
+
+[node name="VolumeSlider" type="HSlider" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/VolumeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = -30.0
+max_value = 0.0
+step = 1.0
+value = -6.0
+
+[node name="VolumeValueLabel" type="Label" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/VolumeRow"]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+text = "-6 dB"
+
+[node name="TouchRow" type="HBoxContainer" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox"]
+layout_mode = 2
+
+[node name="TouchCheck" type="CheckButton" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox/TouchRow"]
+layout_mode = 2
+text = "Show touch controls"
+
+[node name="SettingsNoteLabel" type="Label" parent="CenterContainer/TabletPanel/MainVBox/ContentArea/SettingsPanel/SettingsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.64, 0.68, 1)
+theme_override_font_sizes/font_size = 13
+text = "Settings save automatically."

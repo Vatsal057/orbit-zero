@@ -1,0 +1,346 @@
+{
+ "npcs": [
+  {
+   "accent": "#E07830",
+   "dialogue": {
+    "completion": "You did that properly. No shortcuts, no damage. That is the standard here.",
+    "discovery": "I have read your report twice. I do not know what that signal is, and I would rather say so than invent an answer.",
+    "greeting": "Welcome aboard Meridian Station. I am Commander Reyes. We run a calm station. Keep it that way and we will get along.",
+    "greeting_high_trust": "Good to see you. The station runs better when you are on it. What do you need?",
+    "help": "If you are unsure, ask before you touch. Most station problems start with someone guessing.",
+    "job_offer": "There is work on the board, and more if you prove steady. Start with the board and come back to me."
+   },
+   "id": "reyes",
+   "location": "meridian_station",
+   "name": "Commander Reyes",
+   "offers": [
+    "station_arrival",
+    "rescue_recovery"
+   ],
+   "patch": "CMD",
+   "role": "Station Commander",
+   "schedule": [
+    {
+     "duration_s": 30,
+     "place": "Social deck, command table",
+     "state": "work"
+    },
+    {
+     "duration_s": 15,
+     "place": "Social deck, break area",
+     "state": "break"
+    },
+    {
+     "duration_s": 20,
+     "place": "Social deck, command table",
+     "state": "work"
+    },
+    {
+     "duration_s": 15,
+     "place": "Social deck, radio check",
+     "state": "radio"
+    }
+   ],
+   "station": "meridian_station",
+   "trust_thresholds": {
+    "access": 60,
+    "equipment": 40,
+    "job_offer": 20
+   }
+  },
+  {
+   "accent": "#2FB3A3",
+   "dialogue": {
+    "completion": "A clean result, logged as observed. That is worth more than a dramatic one.",
+    "discovery": "The signal repeats too neatly to be noise and too oddly to be ours. Document everything. Interpret nothing yet.",
+    "greeting": "Hello. I am Dr. Okafor. If it floats, grows, or photographs badly, it probably ends up in my lab.",
+    "greeting_high_trust": "Ah, my reliable observer. I have an experiment that needs honest eyes. Are you free?",
+    "help": "Science up here is mostly patience: set it up, watch it, write down what actually happened.",
+    "job_offer": "I need photographs and careful experiment runs. No rushing. The data does not care about your schedule."
+   },
+   "id": "okafor",
+   "location": "meridian_station",
+   "name": "Dr. Okafor",
+   "offers": [
+    "orbital_photography",
+    "science_experiment",
+    "photo_earth",
+    "camera_calibration",
+    "unusual_signal"
+   ],
+   "patch": "SCI",
+   "role": "Scientist",
+   "schedule": [
+    {
+     "duration_s": 30,
+     "place": "Social deck, research table",
+     "state": "work"
+    },
+    {
+     "duration_s": 15,
+     "place": "Social deck, break area",
+     "state": "break"
+    },
+    {
+     "duration_s": 25,
+     "place": "Social deck, research table",
+     "state": "work"
+    },
+    {
+     "duration_s": 10,
+     "place": "Social deck, observation window",
+     "state": "work"
+    }
+   ],
+   "station": "meridian_station",
+   "trust_thresholds": {
+    "access": 50,
+    "equipment": 35,
+    "job_offer": 15
+   }
+  },
+  {
+   "accent": "#E8C33A",
+   "dialogue": {
+    "completion": "The panel holds, the latch holds, and nothing else broke. Good work.",
+    "discovery": "That derelict is old, and old hardware fails in honest ways. Bring me pictures before you touch anything.",
+    "greeting": "Park. Engineering. If it is bolted, wired, or stuck, it is probably my problem, and now maybe yours too.",
+    "greeting_high_trust": "You handle tools like someone who has dropped one before and learned from it. I have real work for you.",
+    "help": "Slow hands, firm grip, check twice. In zero gravity the tool you drop is the tool you chase.",
+    "job_offer": "I have repairs, inspections, and one satellite unit that needs replacing. Bring a toolkit and patience."
+   },
+   "id": "park",
+   "location": "meridian_station",
+   "name": "Engineer Park",
+   "offers": [
+    "replace_the_unit",
+    "repair_small",
+    "inspection",
+    "outside_inspection",
+    "tool_recovery"
+   ],
+   "patch": "ENG",
+   "role": "Engineer",
+   "schedule": [
+    {
+     "duration_s": 30,
+     "place": "Social deck, repair bench",
+     "state": "work"
+    },
+    {
+     "duration_s": 15,
+     "place": "Social deck, observation window",
+     "state": "work"
+    },
+    {
+     "duration_s": 15,
+     "place": "Social deck, break area",
+     "state": "break"
+    },
+    {
+     "duration_s": 20,
+     "place": "Social deck, mission board",
+     "state": "work"
+    }
+   ],
+   "station": "meridian_station",
+   "trust_thresholds": {
+    "access": 55,
+    "equipment": 30,
+    "job_offer": 15
+   }
+  },
+  {
+   "accent": "#4A90D9",
+   "dialogue": {
+    "completion": "Clean docking. I timed it. Not that I was timing it.",
+    "discovery": "I have flown past that derelict twice. Both times the signal was there. Both times I said nothing. Now you know too.",
+    "greeting": "Novak. I fly things. The shuttle, the cargo runs, anything that needs a steady hand and no drama.",
+    "greeting_high_trust": "You fly like you mean it. Want a navigation challenge, or shall we set up the hoops again?",
+    "help": "Match the motion first, then approach. Speed is the last thing you add, and the first thing you remove.",
+    "job_offer": "Hoops on the work platform, navigation practice, and cargo runs when Haddad is short a courier."
+   },
+   "id": "novak",
+   "location": "meridian_station",
+   "name": "Pilot Novak",
+   "offers": [
+    "zero_g_hoops",
+    "navigation_practice",
+    "cargo_delivery"
+   ],
+   "patch": "PILOT",
+   "role": "Pilot",
+   "schedule": [
+    {
+     "duration_s": 25,
+     "place": "Social deck, flight roster table",
+     "state": "work"
+    },
+    {
+     "duration_s": 20,
+     "place": "Social deck, observation window",
+     "state": "work"
+    },
+    {
+     "duration_s": 15,
+     "place": "Social deck, break area",
+     "state": "break"
+    },
+    {
+     "duration_s": 20,
+     "place": "Social deck, radio check",
+     "state": "radio"
+    }
+   ],
+   "station": "meridian_station",
+   "trust_thresholds": {
+    "access": 45,
+    "equipment": 30,
+    "job_offer": 10
+   }
+  },
+  {
+   "accent": "#5FA85A",
+   "dialogue": {
+    "completion": "Delivered intact and on time. That is the whole review, and it is a good one.",
+    "discovery": "That object is on no manifest I have. I am not losing sleep over it, but I am keeping a copy of your report.",
+    "greeting": "Haddad, logistics. Everything on this station arrived in a case, and every case has a name on it. Usually mine.",
+    "greeting_high_trust": "Reliable courier. I keep the good runs for people I trust. Here is the next one.",
+    "help": "Check the label, check the seal, check the destination. In that order, every time.",
+    "job_offer": "Cargo runs, lost cargo recovery, and the occasional errand nobody else wants. Paid, logged, no surprises."
+   },
+   "id": "haddad",
+   "location": "meridian_station",
+   "name": "Logistics Specialist Haddad",
+   "offers": [
+    "payload_delivery",
+    "cargo_delivery",
+    "lost_cargo",
+    "salvage_run"
+   ],
+   "patch": "LOG",
+   "role": "Logistics Specialist",
+   "schedule": [
+    {
+     "duration_s": 30,
+     "place": "Social deck, cargo table",
+     "state": "work"
+    },
+    {
+     "duration_s": 15,
+     "place": "Social deck, break area",
+     "state": "break"
+    },
+    {
+     "duration_s": 25,
+     "place": "Social deck, cargo table",
+     "state": "work"
+    },
+    {
+     "duration_s": 10,
+     "place": "Social deck, mission board",
+     "state": "work"
+    }
+   ],
+   "station": "meridian_station",
+   "trust_thresholds": {
+    "access": 50,
+    "equipment": 35,
+    "job_offer": 10
+   }
+  },
+  {
+   "accent": "#9B7BD9",
+   "dialogue": {
+    "completion": "I did it? I mean, we did it. Thank you for walking me through it.",
+    "discovery": "I saw the signal log too. Is it normal to feel excited and nervous at the same time? Asking for a new astronaut.",
+    "greeting": "Hi, I am Chen. New astronaut, first posting. I am still learning where everything lives, including me.",
+    "greeting_high_trust": "You are the person I ask when I do not want to look lost. Thank you for that. How can I help you back?",
+    "help": "Could you show me once more, slowly? I would rather learn it right than pretend I already know.",
+    "job_offer": "I do not have jobs to offer yet, but I have errands, and I am grateful for help with every one of them."
+   },
+   "id": "chen",
+   "location": "meridian_station",
+   "name": "New Astronaut Chen",
+   "offers": [
+    "station_errand"
+   ],
+   "patch": "NEW",
+   "role": "New Astronaut",
+   "schedule": [
+    {
+     "duration_s": 25,
+     "place": "Social deck, training corner",
+     "state": "work"
+    },
+    {
+     "duration_s": 15,
+     "place": "Social deck, training corner",
+     "state": "work"
+    },
+    {
+     "duration_s": 15,
+     "place": "Social deck, break area",
+     "state": "break"
+    },
+    {
+     "duration_s": 20,
+     "place": "Social deck, command table, shadowing Reyes",
+     "state": "work"
+    }
+   ],
+   "station": "meridian_station",
+   "trust_thresholds": {
+    "access": 30,
+    "equipment": 20,
+    "job_offer": 5
+   }
+  },
+  {
+   "accent": "#9AA0A6",
+   "dialogue": {
+    "completion": "Copy that. Good work. We are logging it here.",
+    "discovery": "We see the signal too, faint and repeating. Keep your distance, document it, and report back. No contact attempts.",
+    "greeting": "Mission Control here. You are coming through clear. Keep your reports short and your orbit steady.",
+    "greeting_high_trust": "Mission Control here. We trust your judgement out there. Use it, and keep us posted.",
+    "help": "If you are unsure, hold position and talk to us first. A paused plan beats a rushed rescue.",
+    "job_offer": "We have tasking when you are ready: survey, photography, and station support. Check in on the radio."
+   },
+   "dialogue_only": true,
+   "id": "mission_control",
+   "location": "radio",
+   "name": "Mission Control",
+   "offers": [],
+   "patch": "MC",
+   "role": "Mission Control Operator (radio only)",
+   "schedule": [
+    {
+     "duration_s": 30,
+     "place": "Radio contact",
+     "state": "radio"
+    },
+    {
+     "duration_s": 15,
+     "place": "Radio standby",
+     "state": "break"
+    },
+    {
+     "duration_s": 30,
+     "place": "Radio contact",
+     "state": "radio"
+    },
+    {
+     "duration_s": 15,
+     "place": "Radio standby",
+     "state": "break"
+    }
+   ],
+   "station": "radio",
+   "trust_thresholds": {
+    "access": 40,
+    "equipment": 30,
+    "job_offer": 15
+   }
+  }
+ ]
+}

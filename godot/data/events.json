@@ -1,0 +1,107 @@
+{
+  "events": [
+    {
+      "context": [
+        "cabin",
+        "any"
+      ],
+      "cooldown_s": 120,
+      "description": "A toolbox has come loose and is drifting in the cabin.",
+      "effect": "flag:loose_toolbox_active; spawn a loose toolbox object in the cabin",
+      "family": "equipment",
+      "id": "loose_toolbox"
+    },
+    {
+      "context": [
+        "cabin",
+        "any"
+      ],
+      "cooldown_s": 180,
+      "description": "A food packet is floating free near the galley area.",
+      "effect": "flag:floating_food_active; spawn a floating food packet",
+      "family": "cabin",
+      "id": "floating_food_packet"
+    },
+    {
+      "context": [
+        "station",
+        "any"
+      ],
+      "cooldown_s": 300,
+      "description": "A station power bus trips; lights dim in one module until it is reset.",
+      "effect": "flag:station_power_issue; GameState system power set false in one module, recoverable via switch",
+      "family": "station",
+      "id": "station_power_issue"
+    },
+    {
+      "context": [
+        "radio",
+        "any"
+      ],
+      "cooldown_s": 240,
+      "description": "A radio message arrives late, out of order. The crew reads it twice before trusting it.",
+      "effect": "flag:delayed_radio; radio message via HUD",
+      "family": "radio",
+      "id": "delayed_radio"
+    },
+    {
+      "context": [
+        "exterior",
+        "any"
+      ],
+      "cooldown_s": 300,
+      "description": "Tracking warns of debris passing near your route. Hold position or adjust course.",
+      "effect": "flag:debris_warning_active; warning via HUD, no damage",
+      "family": "traffic",
+      "id": "debris_warning"
+    },
+    {
+      "context": [
+        "exterior",
+        "exploration",
+        "any"
+      ],
+      "cooldown_s": 420,
+      "description": "Something small and unlisted drifts past: a fastener, a patch, a thing nobody can name.",
+      "effect": "flag:unusual_object_seen; add to discovery log if inspected",
+      "family": "discovery",
+      "id": "unusual_object"
+    },
+    {
+      "context": [
+        "exterior",
+        "station",
+        "any"
+      ],
+      "cooldown_s": 360,
+      "description": "An external module reports a fault. It can wait, but it will not fix itself.",
+      "effect": "flag:failed_module_active; enables Replace the Unit style repair hook",
+      "family": "station",
+      "id": "failed_module"
+    },
+    {
+      "context": [
+        "station",
+        "science",
+        "any"
+      ],
+      "cooldown_s": 360,
+      "description": "A science experiment sample is lost in transit between modules.",
+      "effect": "flag:lost_experiment_active; recovery hook for a science side job",
+      "family": "science",
+      "id": "lost_experiment"
+    },
+    {
+      "context": [
+        "station",
+        "npc",
+        "any"
+      ],
+      "cooldown_s": 200,
+      "description": "An NPC asks a small favour: carry something, find something, or check on someone.",
+      "effect": "flag:npc_favour_active; NPC dialogue job offer becomes available",
+      "family": "npc",
+      "id": "npc_favour"
+    }
+  ]
+}

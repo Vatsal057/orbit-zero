@@ -1,0 +1,147 @@
+ORBIT ZERO — Module A (rendering / materials / shuttle visuals) — WIRING
+=====================================================================
+
+FILES OWNED BY MODULE A
+  tools/generate_textures.py
+      Regenerates every texture. Run from anywhere:
+        python3 tools/generate_textures.py [--out DIR]
+      Default output: godot/assets/textures/. Deterministic (seed 42);
+      re-running reproduces identical PNGs (verified by md5sum).
+      10 sets x albedo+roughness+normal, 512x512 PNG, stdlib+numpy+PIL.
+  godot/scripts/materials/materials.gd  (class_name OZMaterials, the only
+      class_name in this module)
+  godot/assets/shaders/earth.gdshader, godot/scripts/earth.gd,
+      godot/scenes/earth.tscn
+  godot/assets/shaders/stars.gdshader  (sky/star shader used ONLY by the
+      shuttle WorldEnvironment; no other scene references it)
+  godot/scenes/shuttle_interior.tscn (root Node3D "ShuttleInterior",
+      204 nodes, built by /tmp/build_shuttle.py — scratch builder, not
+      a game file; re-run it after editing it, do not hand-edit the .tscn
+      except for small fixes)
+  godot/scripts/shuttle/switch_panel.gd, screen_display.gd
+  This file: godot/assets/WIRING_A.txt
+
+MATERIALS (OZMaterials, static funcs returning StandardMaterial3D)
+  hull_painted() hull_worn() metal_floor() metal_dark() metal_light()
+  fabric() plastic_dark() plastic_light() glass() screen_off()
+  rubber() label_material()
+  Each textured func uses its albedo+roughness+normal PNGs from
+  res://assets/textures/ (roughness texture carries the values, so the
+  scalar roughness is 1.0; metallic: hull 0.15/0.35, metals 0.80-0.85,
+  fabric/plastic/rubber/label 0.0). glass() is transparent alpha
+  (albedo alpha 0.16, roughness 0.05). screen_off() reuses the
+  plastic_dark maps tinted dark. Results are cached per key.
+  Other modules: preload("res://scripts/materials/materials.gd") and
+  call the static funcs. If a func is missing at integration time,
+  fall back per CONTRACTS.md (StandardMaterial3D, roughness 0.6-0.9).
+  The shuttle scene's own surface materials are sub_resources in the
+  .tscn that mirror these funcs exactly (same texture paths, same
+  metallic/roughness/uv1_scale values), because a .tscn cannot call
+  a static func; runtime-created meshes should use OZMaterials.
+
+TEXTURES
+  hull_painted / hull_worn: painted panels, seams, rivets, grime,
+      scratches, exposed-metal patches + rust streaks (worn).
+  metal_floor: dark grating slots. metal_dark / metal_light: brushed.
+  fabric: woven + stitched patch. plastic_dark / plastic_light: speckle.
+  rubber: tread grooves. label: readable fictional checklist sheet —
+      "MERIDIAN RUNNER", "CABIN CHECKLIST — REV C", PRE-FLIGHT items,
+      CAUTION box. No NASA text or logos anywhere.
+
+EARTH — godot/scenes/earth.tscn
+  Instance it and place it where the integrator wants the planet
+  (e.g. outside the shuttle window, on -Z). Root: Node3D "Earth",
+  script scripts/earth.gd, child EarthMesh (SphereMesh r=10, 64x32)
+  with the earth.gdshader ShaderMaterial.
+  Shader: procedural continents/clouds (3D value-noise fbm over the
+  sphere direction), fresnel atmosphere rim, day/night terminator,
+  night-side city lights (speckle on land only). Uniforms:
+  sun_direction (default 0.35,0.45,-0.82), cloud_speed, 
+  city_light_strength. earth.gd rotates the mesh at rotation_speed
+  (export, default 0.01 rad/s) and, on _ready, points sun_direction
+  at the first DirectionalLight3D among its siblings if one exists.
+  Loads standalone: no autoload, no other scene dependencies.
+  NOT a flat blue disc: it is a shaded sphere; view it from an
+  angle, not edge-on.
+
+SHUTTLE INTERIOR — godot/scenes/shuttle_interior.tscn
+  Instance it at the origin (it is centred near origin). Layout per
+  CONTRACTS.md: flight deck -Z (consoles/seats/window at z -4..-1.2),
+  middeck +Z (lockers/bunks/table, z -1.2..3.0), airlock +X
+  (x 2.2..3.8, z 0..2.0), payload bay -Y (y -3.2..-1.4), exterior
+  hull outside (nose cap, dorsal spine, ventral doors, engine bells,
+  docking ring, antenna).
+  Earth window: opening in the front (-Z) wall, x -1..1, y 0.1..1.0,
+  WindowFrame* boxes + WindowGlass (glass material).
+  Colliders: one StaticBody3D "StructureColliders", collision_layer 1,
+  collision_mask 0, BoxShape3D children (ColFloor, ColCeiling,
+  ColFrontWall, ColBackWall, ColLeftWall, ColRightFront/Back/Top/
+  Bottom, ColAirlock*, ColBay*, ColConsoleL/R, ColLocker, ColTable).
+  Player/physics must not fall through walls/floor/ceiling/consoles.
+  Handrails: Node3D named Handrail* (DeckLeft, DeckRight, MidLeft,
+  Airlock, Bay, Ceiling), each with a cylinder Rail mesh and a child
+  Area3D "Area" in group "handrail", collision_layer 8, mask 0, with
+  a BoxShape3D. Module B's traversal code should query group
+  "handrail".
+  Secure mounts: Node3D SecureMount01..06, group "secure_mount",
+  metadata mount_id = "mount_01".."mount_06", child Plate/Ring meshes.
+  Storage: Node3D LockerMain, child Area3D "StorageArea", group
+  "storage", metadata storage_id = "locker_main".
+  Switches: SwitchPanel (Node3D on the +X wall, facing -X) with
+  three child switch Node3Ds SwitchLights / SwitchPower / SwitchComms.
+  Each has Lever + SwitchBase meshes and a child Area3D "SwitchArea"
+  in group "switch", collision_layer 8, metadata system =
+  "lights" | "power" | "comms", script switch_panel.gd.
+  Public API (on the Area3D): toggle() -> bool, set_enabled(bool),
+  is_enabled() -> bool, system_name() -> String. toggle() calls
+  GameState.set_system(system, enabled) when the GameState autoload
+  exists; without it, it keeps a local state, tilts the Lever and
+  prints. Clicking the switch (left mouse, Area3D input_event) also
+  toggles it. Module B/C interaction code should call toggle() /
+  set_enabled() rather than reimplementing the GameState call.
+  Screens: NavScreen (flight deck left, kind "nav"), SystemsScreen
+  (flight deck right, kind "systems"), CommsScreen (middeck left
+  wall, kind "comms"). Each is a Node3D with script screen_display.gd
+  (@export screen_kind), a ScreenMesh (screen_off material) and a
+  child Label3D "Label3D". screen_display.gd rewrites Label3D.text
+  every 0.5 s with the live UTC clock, GameState system states
+  (guarded; defaults all ON when GameState is absent) and slowly
+  varying nav figures (altitude/velocity). It is not static text.
+  Lights: DirectionalLight3D "Sun" (through the window, shadows on),
+  OmniLight3D LightFlightDeck / LightMiddeck / LightAirlock /
+  LightPayloadBay, SpotLight3D SpotConsoles.
+  WorldEnvironment: Environment with the stars sky shader
+  (assets/shaders/stars.gdshader, deep black + procedural stars),
+  ambient light colour (dark blue-grey, energy 0.5), Filmic tonemap,
+  glow + SSAO enabled.
+  GI CHOICE: SDFGI enabled in the Environment (sdfgi_enabled = true).
+  SDFGI is real-time, needs no bake, and suits a small interior in
+  Forward+; no VoxelGI node is used (baking would be stale the
+  moment the integrator moves the shuttle, and a headless test
+  cannot bake). If SDFGI proves too costly on the target hardware,
+  the integrator may disable sdfgi_enabled and rely on the
+  Point/Spot lights + ambient alone — no scene restructure needed.  SSAO/glow are enabled in the same Environment; both are supported
+  in Forward+ and degrade gracefully headless.
+
+INSTANCING (integrator)
+  var shuttle: Node3D = preload("res://scenes/shuttle_interior.tscn").instantiate()
+  add_child(shuttle)  # at origin; do not reparent its children
+  var earth: Node3D = preload("res://scenes/earth.tscn").instantiate()
+  earth.position = Vector3(0, 20, -180)  # example: outside the window
+  add_child(earth)
+  Do NOT instance shuttle_interior.tscn twice in one scene (its
+  WorldEnvironment and lights would double); one shuttle per world.
+
+STUBS / LIMITS
+  - No baked lightmaps, no external models/textures/audio (per spec).
+  - No screenshot was produced: headless rendering on this VM cannot
+    produce a trustworthy screenshot; see the verification log in
+    the module report. The scenes were verified to load with zero
+    errors for Module A files in a /tmp copy.
+  - Screen text uses Label3D's default font; GameState/MissionManager
+    integration (real mission/nav data on screens) is for the
+    integrator / Module D — screen_display.gd already reads
+    GameState.get_system when present.
+  - Switch click toggling uses Area3D input_event (mouse picking);
+    Module B's interact action (T / middle mouse) should call
+    toggle() directly for gamepad/touch parity.

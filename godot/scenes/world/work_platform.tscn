@@ -1,0 +1,394 @@
+[gd_scene load_steps=43 format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_1"]
+albedo_color = Color(0.75, 0.76, 0.77, 1.0)
+metallic = 0.35
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="mat_2"]
+albedo_color = Color(0.55, 0.54, 0.52, 1.0)
+metallic = 0.3
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_3"]
+albedo_color = Color(0.22, 0.23, 0.24, 1.0)
+metallic = 0.7
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="mat_4"]
+albedo_color = Color(0.35, 0.36, 0.37, 1.0)
+metallic = 0.2
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_5"]
+albedo_color = Color(0.45, 0.38, 0.32, 1.0)
+metallic = 0.0
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="mat_6"]
+albedo_color = Color(0.18, 0.18, 0.19, 1.0)
+metallic = 0.05
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="mat_7"]
+albedo_color = Color(0.62, 0.62, 0.6, 1.0)
+metallic = 0.05
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_8"]
+albedo_color = Color(0.6, 0.75, 0.85, 0.35)
+metallic = 0.1
+roughness = 0.1
+transparency = 1
+[sub_resource type="StandardMaterial3D" id="mat_9"]
+albedo_color = Color(0.08, 0.12, 0.14, 1.0)
+metallic = 0.1
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.2, 0.5, 0.5, 1)
+emission_energy_multiplier = 0.6
+[sub_resource type="StandardMaterial3D" id="mat_10"]
+albedo_color = Color(0.3, 0.42, 0.55, 1.0)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_11"]
+albedo_color = Color(0.65, 0.45, 0.28, 1.0)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="mat_12"]
+albedo_color = Color(0.3, 0.2, 0.15, 1.0)
+metallic = 0.2
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="mat_13"]
+albedo_color = Color(0.82, 0.82, 0.8, 1.0)
+metallic = 0.1
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="mat_hoop"]
+albedo_color = Color(1.0, 0.6, 0.15, 1)
+emission_enabled = true
+emission = Color(1.0, 0.6, 0.15, 1)
+emission_energy_multiplier = 1.2
+
+[sub_resource type="BoxMesh" id="mesh_diag"]
+size = Vector3(4.6, 0.12, 0.12)
+
+[sub_resource type="BoxMesh" id="mesh_diagz"]
+size = Vector3(0.12, 0.12, 4.6)
+
+[sub_resource type="BoxMesh" id="mesh_midframe_x"]
+size = Vector3(8, 0.15, 0.15)
+
+[sub_resource type="BoxMesh" id="mesh_midframe_z"]
+size = Vector3(0.15, 0.15, 6)
+
+[sub_resource type="BoxMesh" id="mesh_hooppost"]
+size = Vector3(0.12, 1.35, 0.12)
+
+[sub_resource type="BoxMesh" id="mesh_hoopbar"]
+size = Vector3(1.32, 0.1, 0.1)
+
+[sub_resource type="BoxMesh" id="mesh_consolebase"]
+size = Vector3(1.2, 0.5, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_consolesstrip"]
+size = Vector3(1.0, 0.06, 0.06)
+
+[sub_resource type="BoxMesh" id="mesh_toolbox"]
+size = Vector3(0.3, 0.3, 0.3)
+
+[sub_resource type="BoxMesh" id="mesh_edgelight"]
+size = Vector3(0.3, 0.06, 0.06)
+
+[sub_resource type="CylinderMesh" id="mesh_14"]
+size = Vector3(8, 0.3, 6)
+[sub_resource type="BoxMesh" id="mesh_15"]
+size = Vector3(0.3, 2.0, 0.3)
+[sub_resource type="BoxMesh" id="mesh_16"]
+size = Vector3(0.3, 2.0, 0.3)
+[sub_resource type="BoxMesh" id="mesh_17"]
+size = Vector3(0.3, 2.0, 0.3)
+[sub_resource type="BoxMesh" id="mesh_18"]
+size = Vector3(0.3, 2.0, 0.3)
+[sub_resource type="BoxMesh" id="mesh_19"]
+size = Vector3(8, 0.08, 0.08)
+[sub_resource type="BoxMesh" id="mesh_20"]
+size = Vector3(8, 0.08, 0.08)
+[sub_resource type="BoxMesh" id="mesh_21"]
+size = Vector3(0.08, 0.08, 6)
+[sub_resource type="BoxMesh" id="mesh_22"]
+size = Vector3(0.08, 0.08, 6)
+[sub_resource type="BoxMesh" id="mesh_23"]
+size = Vector3(8, 0.08, 0.08)
+[sub_resource type="BoxMesh" id="mesh_24"]
+size = Vector3(8, 0.08, 0.08)
+[sub_resource type="TorusMesh" id="mesh_25"]
+inner_radius = 0.55
+outer_radius = 0.7
+rings = 32
+ring_segments = 12
+[sub_resource type="TorusMesh" id="mesh_26"]
+inner_radius = 0.55
+outer_radius = 0.7
+rings = 32
+ring_segments = 12
+[sub_resource type="SphereMesh" id="mesh_27"]
+radius = 0.18
+height = 0.36
+[sub_resource type="SphereShape3D" id="shape_28"]
+radius = 0.18
+[sub_resource type="BoxMesh" id="mesh_29"]
+size = Vector3(1.2, 1.0, 0.4)
+[sub_resource type="BoxMesh" id="mesh_30"]
+size = Vector3(1.0, 0.5, 0.05)
+[sub_resource type="BoxShape3D" id="shape_31"]
+size = Vector3(8, 0.3, 6)
+[node name="WorkPlatform" type="Node3D"]
+
+[node name="Platform" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_14")
+surface_material_override/0 = SubResource("mat_4")
+
+[node name="Truss1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, -1.1, 2.5)
+mesh = SubResource("mesh_15")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Truss2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -1.1, 2.5)
+mesh = SubResource("mesh_16")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Truss3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, -1.1, -2.5)
+mesh = SubResource("mesh_17")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Truss4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -1.1, -2.5)
+mesh = SubResource("mesh_18")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="Handrail1" type="MeshInstance3D" parent="." groups=["handrail"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 3)
+mesh = SubResource("mesh_19")
+surface_material_override/0 = SubResource("mat_11")
+
+[node name="Handrail2" type="MeshInstance3D" parent="." groups=["handrail"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -3)
+mesh = SubResource("mesh_20")
+surface_material_override/0 = SubResource("mat_11")
+
+[node name="Handrail3" type="MeshInstance3D" parent="." groups=["handrail"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.1, 0)
+mesh = SubResource("mesh_21")
+surface_material_override/0 = SubResource("mat_11")
+
+[node name="Handrail4" type="MeshInstance3D" parent="." groups=["handrail"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.1, 0)
+mesh = SubResource("mesh_22")
+surface_material_override/0 = SubResource("mat_11")
+
+[node name="Handrail5" type="MeshInstance3D" parent="." groups=["handrail"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 3)
+mesh = SubResource("mesh_23")
+surface_material_override/0 = SubResource("mat_11")
+
+[node name="Handrail6" type="MeshInstance3D" parent="." groups=["handrail"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -3)
+mesh = SubResource("mesh_24")
+surface_material_override/0 = SubResource("mat_11")
+
+[node name="Hoop1" type="Node3D" parent="." groups=["mission_object"]]
+metadata/hoop_id = "hoop_1"
+metadata/objective_id = "hoop_1"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -1)
+
+[node name="Ring" type="MeshInstance3D" parent="Hoop1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_25")
+surface_material_override/0 = SubResource("mat_hoop")
+
+[node name="Hoop2" type="Node3D" parent="." groups=["mission_object"]]
+metadata/hoop_id = "hoop_2"
+metadata/objective_id = "hoop_2"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 2.2, 1)
+
+[node name="Ring" type="MeshInstance3D" parent="Hoop2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_26")
+surface_material_override/0 = SubResource("mat_hoop")
+
+[node name="HoopBall" type="RigidBody3D" parent="." groups=["physics_object"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mass = 0.4
+linear_damp = 0.05
+angular_damp = 0.1
+continuous_cd = true
+can_sleep = true
+collision_layer = 4
+collision_mask = 5
+
+[node name="BallMesh" type="MeshInstance3D" parent="HoopBall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh_27")
+surface_material_override/0 = SubResource("mat_5")
+
+[node name="BallShape" type="CollisionShape3D" parent="HoopBall"]
+shape = SubResource("shape_28")
+
+[node name="Console" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0.65, -2.5)
+mesh = SubResource("mesh_29")
+surface_material_override/0 = SubResource("mat_6")
+
+[node name="ConsoleScreen" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 1, -2.28)
+mesh = SubResource("mesh_30")
+surface_material_override/0 = SubResource("mat_9")
+
+[node name="Colliders" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Collider1" type="CollisionShape3D" parent="Colliders"]
+shape = SubResource("shape_31")
+
+[node name="DiagA25" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.707, 0.707, 0, -0.707, 0.707, 0, 0, 0, 1, 0, -1.1, 2.5)
+mesh = SubResource("mesh_diag")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="DiagB25" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.707, -0.707, 0, 0.707, 0.707, 0, 0, 0, 1, 0, -1.1, 2.5)
+mesh = SubResource("mesh_diag")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="DiagA-25" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.707, 0.707, 0, -0.707, 0.707, 0, 0, 0, 1, 0, -1.1, -2.5)
+mesh = SubResource("mesh_diag")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="DiagB-25" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.707, -0.707, 0, 0.707, 0.707, 0, 0, 0, 1, 0, -1.1, -2.5)
+mesh = SubResource("mesh_diag")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="DiagZA30" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.707, 0.707, 0, -0.707, 0.707, 3, -1.1, 0)
+mesh = SubResource("mesh_diagz")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="DiagZB30" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.707, -0.707, 0, 0.707, 0.707, 3, -1.1, 0)
+mesh = SubResource("mesh_diagz")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="DiagZA-30" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.707, 0.707, 0, -0.707, 0.707, -3, -1.1, 0)
+mesh = SubResource("mesh_diagz")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="DiagZB-30" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.707, -0.707, 0, 0.707, 0.707, -3, -1.1, 0)
+mesh = SubResource("mesh_diagz")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="MidFrameX25" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.95, 2.5)
+mesh = SubResource("mesh_midframe_x")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="MidFrameX-25" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.95, -2.5)
+mesh = SubResource("mesh_midframe_x")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="MidFrameZ30" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -1.95, 0)
+mesh = SubResource("mesh_midframe_z")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="MidFrameZ-30" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, -1.95, 0)
+mesh = SubResource("mesh_midframe_z")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="HoopPost0-6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.82, -1)
+mesh = SubResource("mesh_hooppost")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="HoopPost06" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.82, -1)
+mesh = SubResource("mesh_hooppost")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="HoopBar0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -1)
+mesh = SubResource("mesh_hoopbar")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="HoopPost25-6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0.82, 1)
+mesh = SubResource("mesh_hooppost")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="HoopPost256" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1, 0.82, 1)
+mesh = SubResource("mesh_hooppost")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="HoopBar25" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.5, 1)
+mesh = SubResource("mesh_hoopbar")
+surface_material_override/0 = SubResource("mat_3")
+
+[node name="ConsoleBase" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0.4, -2.5)
+mesh = SubResource("mesh_consolebase")
+surface_material_override/0 = SubResource("mat_6")
+
+[node name="ConsoleStrip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 1.3, -2.3)
+mesh = SubResource("mesh_consolesstrip")
+surface_material_override/0 = SubResource("mat_hoop")
+
+[node name="ConsoleToolBox" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.3, -2.5)
+mesh = SubResource("mesh_toolbox")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="ConsoleLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 1.0, -2.24)
+text = "HOOPS READY"
+pixel_size = 0.0025
+font_size = 48
+modulate = Color(0.92, 0.92, 0.92, 1)
+outline_size = 6
+outline_modulate = Color(0, 0, 0, 1)
+double_sided = true
+
+[node name="EdgeLight3828" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0.18, 2.8)
+mesh = SubResource("mesh_edgelight")
+surface_material_override/0 = SubResource("mat_hoop")
+
+[node name="EdgeLight-3828" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8, 0.18, 2.8)
+mesh = SubResource("mesh_edgelight")
+surface_material_override/0 = SubResource("mat_hoop")
+
+[node name="EdgeLight38-28" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0.18, -2.8)
+mesh = SubResource("mesh_edgelight")
+surface_material_override/0 = SubResource("mat_hoop")
+
+[node name="EdgeLight-38-28" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8, 0.18, -2.8)
+mesh = SubResource("mesh_edgelight")
+surface_material_override/0 = SubResource("mat_hoop")

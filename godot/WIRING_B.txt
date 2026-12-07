@@ -1,0 +1,95 @@
+ORBIT ZERO — Module B wiring (player / physics / interaction)
+================================================================
+
+INPUT
+-----
+Call InputSetup.ensure_actions() once before play. The player controller
+also calls it in _ready, so instancing player.tscn is enough. It registers
+every action in data/controls.json via InputMap (deadzone 0.2) and is
+idempotent. The binding table lives in data/controls.json; Module D reads
+the same file for the how-to-play text. Key decisions: E = roll_right,
+interact = T + middle mouse, Space = move_up AND push-off, mouse wheel
+adjusts thrust, pause = Esc only (P = photo).
+
+PLAYER
+------
+Instance res://scenes/player.tscn under any Node3D root:
+  var player = preload("res://scenes/player.tscn").instantiate()
+  add_child(player)
+  player.global_position = <spawn>
+Root is CharacterBody3D "Player" (collision layer 2, mask 1+4), with
+children Camera3D (current, fov 75), Camera3D/GrabAnchor (0, -0.12, -0.7),
+Camera3D/InteractionRay (3 m, mask 1+4+8, areas + bodies), GrabSystem
+(Node, grab_system.gd). The script recreates any missing child at runtime.
+Public API on the player script:
+  velocity (CharacterBody3D property, manual, no gravity)
+  is_braced: bool, grab_system: Node
+  apply_impulse(v: Vector3), stop_all(), set_braced(b: bool)
+  apply_mouse_look(relative: Vector2)
+  Exported: thrust_accel (6.0), rotation_speed (1.8), mouse_sensitivity
+  (0.0025), auto_brake (true), reduced_motion (false), max_speed (6.0),
+  push_off_impulse (3.0), handrail_pull_accel (4.0), handrail_max_speed (2.5).
+Movement is move_and_collide() in substeps of at most 0.12 m per step
+(documented in player_controller.gd); motion mode is FLOATING.
+Mouse capture is NOT forced by Module B; the main scene / UI owns it.
+Settings (sensitivity, thrust_accel, auto_brake, reduced_motion) are read
+from GameState typed vars when present, else GameState flags, else defaults.
+Handrails: put an Area3D in group "handrail" (the spawner creates one);
+optionally set metadata "rail_axis" (local Vector3) or a get_rail_axis()
+method, else the node's +X axis is the rail. Hold grab near it, empty
+handed, and use forward/back to traverse; Shift brakes.
+
+PHYSICS OBJECTS
+---------------
+Spawner: res://scripts/physics/object_spawner.gd, data in
+res://data/physics_objects.json (CONTRACTS.md schema + spawn_as_static /
+groups / material). Usage:
+  var spawner = preload("res://scripts/physics/object_spawner.gd").new()
+  add_child(spawner)
+  var spawned: Array = spawner.spawn_all(self)
+19 entries: 13 rigid (laptop, camera_drifting, food_packet, water_bag,
+toolbox, screwdriver, flashlight, equipment_case, mission_tablet, plus
+food_packet_2, water_bag_2, spare_battery, cargo_pouch) and 6 static
+(storage_locker [StaticBody3D, groups storage+interactable, NEVER a rigid
+body], switch_panel, nav_display, comms_console, hatch, handrail [Area3D]).
+The 4 spare entries exist so the spawner meets the 13-rigid requirement
+while still spawning all 15 inventory items. All spawns are within 4 m
+of (0, 1.5, 0). Rigid bodies: gravity_scale 0, mass light 0.3-0.8 /
+medium 1.5-3.0 / heavy 5-9, continuous CD, sleep on, damp 0.05/0.1.
+camera_drifting (mission-critical camera) starts loose with a slow drift
+velocity (0.12, 0.03, -0.06) for "A Loose End".
+Each rigid body runs physics_object.gd: states loose/held/secured/stored/
+tethered/in-use/damaged via set_state(), metadata oz_state, GameState flag
+"physics_<id>_state" for persistence, and on_grabbed() / on_released(v) /
+on_secured(mount) / on_stored() / on_retrieved() / set_damaged().
+No secure_mount is spawned by default: the integrator / Module A must
+place nodes in group "secure_mount" (StaticBody3D or Area3D) where objects
+may be mounted; the grab system snaps to the nearest one within 1.6 m.
+
+GRAB SYSTEM (child of the player, grab_system.gd)
+---------------------------------------------------
+Signals: object_grabbed(obj), object_released(obj),
+object_secured(obj, mount), object_stored(obj).
+Public: held_object, is_holding(), get_held_object(), try_grab(),
+release(throw_it), secure_held(), store_held(), retrieve_stored(),
+push_aimed(), pull_aimed(). Grab key table is in data/controls.json:
+hold F/LMB to grab, release to drop gently, G/RMB to throw, R to secure,
+T near storage to store/retrieve, H/J to push/pull, arrow keys to rotate
+a held object. Held objects are frozen at the grab anchor (lerped, never
+teleported; stiffness light 18 / medium 12 / heavy 7) and released with
+player velocity (+ forward * throw power on throw).
+
+TETHER (res://scripts/physics/tether.gd, standalone Node3D)
+-------------------------------------------------------------
+For Module C's EVA controller. Set endpoints in the editor via
+endpoint_a_path / endpoint_b_path or at runtime with
+set_endpoints(a, b). get_length(), get_tension() (= length/max_length),
+is_taut(), is_overextended(). Signals tension_warning(tension) and
+overextended(tension), edge-triggered at warn_threshold (0.8) and at
+length > max_length (10.0). The line is an ImmediateMesh child and is
+recoloured grey / amber / red by tension.
+
+PHYSICS SETTINGS (verified in project.godot, Module B did not edit it)
+------------------------------------------------------------------------
+3d/physics_engine = "Jolt Physics", common/physics_ticks_per_second = 60.
+No autoload is needed by Module B; no project.godot change was made.
