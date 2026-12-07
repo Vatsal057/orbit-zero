@@ -1017,12 +1017,19 @@ func _update_hud_frame(delta: float) -> void:
 		_hud = _ui.get_hud()
 	if _hud == null or _player == null:
 		return
-	_hud.call("set_velocity", _player.velocity)
+	_hud.call("set_velocity", _player.velocity, _player.global_transform.basis, bool(_player.get("auto_brake")))
 	# U29: orientation adds roll and an upright cue, from the live
-	# body basis (up vector against world up).
+	# body basis (up vector against world up). Pitch lives on the
+	# CAMERA, not the body: reading the body's rotation.x always
+	# reported Pitch 0 even while looking straight down. Read the
+	# camera pitch so the number matches the view.
+	var pitch_deg: float = rad_to_deg(_player.rotation.x)
+	var cam: Camera3D = _player.get("camera") as Camera3D
+	if cam != null:
+		pitch_deg = rad_to_deg(cam.rotation.x)
 	var up_dot: float = _player.global_transform.basis.y.dot(Vector3.UP)
 	var level_cue: String = "Level" if up_dot > 0.9 else "Tilted"
-	_hud.call("set_orientation", "Yaw %.0f  Pitch %.0f  Roll %.0f | %s" % [rad_to_deg(_player.rotation.y), rad_to_deg(_player.rotation.x), rad_to_deg(_player.rotation.z), level_cue])
+	_hud.call("set_orientation", "Yaw %.0f  Pitch %.0f  Roll %.0f | %s" % [rad_to_deg(_player.rotation.y), pitch_deg, rad_to_deg(_player.rotation.z), level_cue])
 	# U18: fuel readout every frame, plus a low-fuel warning that
 	# fires once below 20 and re-arms above 25.
 	var game_state: Node = get_node_or_null("/root/GameState")
@@ -1163,6 +1170,20 @@ func _aim_prompt() -> String:
 		# Robotic arm base (G13): T toggles the arm from near it.
 		if _arm != null and _player != null and _player.global_position.distance_to(_arm.global_position) < 2.5 and not _on_station:
 			return "%s: robotic arm" % interact_key
+		# M3 movement prompts: what to do with empty hands and open
+		# space. Held-object keys first (throw/secure/store are
+		# otherwise invisible while carrying), then the grab cone
+		# fallback the grab system itself uses, then brake while
+		# drifting, then the handrail when slow beside one.
+		if _grab_system != null and bool(_grab_system.call("is_holding")):
+			return "%s: throw  |  %s: secure on a mount  |  %s: store at the locker" % [_bound_key("throw"), _bound_key("secure"), interact_key]
+		var cone_obj: Node3D = _nearest_loose_in_cone()
+		if cone_obj != null:
+			return "%s: grab %s" % [_bound_key("grab"), _display_name_for_id(_object_id_of(cone_obj))]
+		if _player != null and _player.velocity.length() > 0.5:
+			return "%s: brake to stop" % _bound_key("brake")
+		if _player != null and _player.get("_handrail") != null:
+			return "%s: hold handrail — %s / %s to slide along it" % [_bound_key("grab"), _bound_key("move_forward"), _bound_key("move_back")]
 		return ""
 	# Held object near a mount: securing is what T's grab system does
 	# via the secure key (grab_system handles the press itself).
@@ -1226,7 +1247,50 @@ func _aim_prompt() -> String:
 			"suit_accent":
 				return "%s: change your suit accent colour" % interact_key
 		return "%s: use" % interact_key
+	# M3: aiming at plain structure (a wall, a console body) with no
+	# other action: push off when a wall is within reach, otherwise
+	# the brake prompt while drifting. Previously this fell through
+	# to "", so the two movement keys a player needs most in free
+	# flight were never named on screen.
+	if _player != null and float(_player.get("_wall_distance")) <= 1.2:
+		return "%s: push off" % _bound_key("move_up")
+	if _player != null and _player.get("_handrail") != null and not (_grab_system != null and bool(_grab_system.call("is_holding"))):
+		return "%s: hold handrail — %s / %s to slide along it" % [_bound_key("grab"), _bound_key("move_forward"), _bound_key("move_back")]
+	if _player != null and _player.velocity.length() > 0.5:
+		return "%s: brake to stop" % _bound_key("brake")
 	return ""
+
+
+func _nearest_loose_in_cone() -> Node3D:
+	# Mirrors grab_system._find_grab_candidate's cone fallback: the
+	# nearest loose/damaged physics object within 3 m in front of the
+	# camera, so the grab prompt is shown exactly when F would grab.
+	if _player == null:
+		return null
+	var cam: Camera3D = _player_camera()
+	var origin: Vector3 = _player.global_position
+	var forward: Vector3 = -_player.global_transform.basis.z.normalized()
+	if cam != null:
+		origin = cam.global_position
+		forward = -cam.global_transform.basis.z.normalized()
+	var best: Node3D = null
+	var best_dist: float = 3.0
+	for node in get_tree().get_nodes_in_group("physics_object"):
+		var body: Node3D = node as Node3D
+		if body == null:
+			continue
+		var state: Variant = body.get("state")
+		if state != null and not (String(state) == "loose" or String(state) == "damaged"):
+			continue
+		var to_body: Vector3 = body.global_position - origin
+		var dist: float = to_body.length()
+		if dist > best_dist:
+			continue
+		if dist > 0.01 and forward.dot(to_body.normalized()) < 0.5:
+			continue
+		best = body
+		best_dist = dist
+	return best
 
 
 func _hatch_near() -> bool:

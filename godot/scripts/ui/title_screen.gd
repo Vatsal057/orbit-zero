@@ -30,7 +30,7 @@ Grab / Release: F or left mouse button
 Throw: G or right mouse button
 Secure object: R
 Interact / Use: T or middle mouse button
-Push off (while braced): Space
+Push off (braced, or facing a wall): Space
 Mission tablet: Tab
 Take photo: P
 Flashlight: L
@@ -38,7 +38,7 @@ EVA tether: V
 Pause: Esc
 Look: mouse. Thrust trim: mouse wheel.
 
-Turning does not redirect your drift. Brake, or push off a handrail, to stop."""
+Turning does not redirect your drift. To stop, hold Brake. To cross the cabin, push off a wall: auto-brake stays off briefly after a push-off. Hold Grab beside a handrail and use forward/back to slide along it."""
 
 # Settings keys the title overlay may change and persist. "fuel" and
 # "key_bindings" are deliberately excluded: merging them would
@@ -224,7 +224,7 @@ func _load_controls_text() -> String:
 	lines.append("7. Set a route on the tablet map, fly to it, and line up to dock.")
 	lines.append("")
 	lines.append("FLYING")
-	lines.append("Thrust pushes you in one direction. Turning your view does not change the direction you drift in. To stop, brake, or push off a wall or handrail. Auto-brake slows you to a stop when you let go of the thrust keys. Fuel is spent on thrust and docking. If fuel runs low, the HUD warns you; dock to refuel.")
+	lines.append("Thrust pushes you in one direction. Turning your view does not change the direction you drift in. To stop, hold the brake key. To cross the cabin, push off a wall with the up key while facing it: auto-brake stays off briefly after a push-off, so you drift. Hold the grab key beside a handrail and move forward or back to slide along it. Auto-brake slows you to a stop when you let go of the thrust keys. Fuel is spent on thrust and docking. If fuel runs low, the HUD warns you; dock to refuel.")
 	lines.append("")
 	lines.append("TRAVEL, DOCKING, SPACEWALKS, PHOTOS")
 	lines.append("Pick a destination on the tablet map to set a route. Docking needs a slow, lined-up approach; the docking readout tells you your speed and alignment. On a spacewalk your suit has oxygen and a tether: watch both, and stay within tether range. Photos are taken with the photo key and kept in the tablet Photos tab.")

@@ -292,3 +292,250 @@ excluded. Fictional names only.
   idle. The external suit, which shares this rig, did get
   the M2 rebuild.
 - GAP_AUDIT.md headline counts remain unreconciled (see above).
+
+## M3 — Zero-G movement feel (7 Dec 2026)
+
+Scope (from the milestone brief): make zero-G movement feel right,
+tested by actually playing the built game, not by harness checks
+alone. Tune thrust, damping, brake, push-off, rotation, camera
+lean, collision behaviour at walls/consoles/handrails, and
+stopping precision. Fix every unclear or missing movement prompt.
+No M4-M8 work. No new missions or locations. No redesign of
+missions, NPCs, or the world. No external downloads. Multiplayer
+and VR stay excluded. Fictional names only.
+
+### What changed (files)
+
+- `godot/scripts/player/player_controller.gd` — movement tuning
+  and fixes, all driven by what the playtest showed:
+  thrust/brake/auto-brake strengths are now exports (values
+  unchanged: thrust 6.0, brake 8.0, auto-brake 3.0).
+  Push-off grace (new, 2.0 s): after a push-off, auto-brake
+  stays off for 2.0 s so a push-off can cross the cabin;
+  before this, auto-brake at 3.0 m/s^2 killed a 3 m/s
+  push-off within about 1.5 m. A brake press or any thrust
+  input ends the grace early. Push-off now also fires just
+  after bumping a surface: the last collision normal is kept
+  for 0.35 s and used when the aim ray reads no wall, and a
+  push-off never slows a faster outward drift (velocity
+  becomes the normal times the larger of the impulse and the
+  existing outward speed). The Space press that triggers a
+  push-off no longer also adds upward thrust or cancels the
+  grace in the same frame. Handrail axis: derived from the
+  rail mesh/collider longest dimension instead of always
+  assuming local +X, which pulled the player sideways on the
+  Z-running shuttle rails. Handrail proximity now measures
+  distance to the nearest point on the rail segment, not to
+  its centre. Rail pull-in: while more than 0.4 m off the rail
+  line, perpendicular velocity is eased toward the rail
+  (capped 1.2 m/s); without this, a player holding the
+  deck-left rail drifted into the flight-deck console corner
+  and was deflected sideways. Handrail mode still requires
+  empty hands by design: grabbing an object while riding a
+  rail drops rail mode and free flight resumes.
+- `godot/data/physics_objects.json` — spawn positions only.
+  The toolbox sat in the spawn-to-flight-deck corridor and
+  clipped the capsule shoulder, sliding forward thrust
+  downward (measured: velocity (0, -0.53, -0.13) instead of
+  (0, 0, -3) after 0.5 s). Toolbox moved from (0, 0.9, -1.4)
+  to (-1.35, 0.9, -1.4); the equipment case grazed the same
+  corridor and moved from (-0.2, 1.0, 1.4) to (0.9, 1.0, 1.4).
+- `godot/scripts/main.gd` — movement prompts in `_aim_prompt`
+  (no mission logic changed). Aiming at nothing now names the
+  held-object actions, the nearest loose object in the grab
+  cone, the brake key while drifting, and the handrail key
+  when slow beside a rail; aiming at plain structure names
+  push-off within 1.2 m of a wall, then the handrail, then
+  brake. Previously these fell through to an empty prompt, so
+  the movement keys were never named on screen. The HUD
+  velocity call now passes the player basis and auto-brake
+  state. The orientation readout now reads pitch from the
+  camera instead of the body (see below).
+- `godot/scripts/ui/hud.gd` — `set_velocity` now shows speed,
+  drift direction relative to facing ("drifting forward/back/
+  up/down/left/right", "Stopped"), and "Auto-brake on/off",
+  replacing the raw world xyz components, which were
+  unreadable while turning.
+- `godot/scripts/ui/title_screen.gd` — controls help wording
+  corrected: push-off is for a wall (not only while braced),
+  stopping is "hold Brake", and the help now states the
+  push-off grace and the hold-grab rail slide.
+  `data/controls.json` was already accurate and unchanged.
+- `godot/tests/harness.gd` — 12 new M3 checks (no existing
+  check deleted or weakened): tuning bounds, push-off grace,
+  auto-brake resume after grace, push-off from the wall ray,
+  handrail axis, handrail traverse, handrail stop, throw adds
+  speed, push-off prompt, handrail prompt, velocity readout,
+  and orientation pitch (see below).
+- `godot/tools/playtest_m3.gd` — shipped, re-runnable
+  playtest driver (see Evidence). Temporary probe scripts
+  used during diagnosis were deleted; this driver is kept.
+
+### Tuning values, before and after
+
+- thrust_accel: 6.0, unchanged. The playtest showed clean
+  linear acceleration (0 to 3.0 m/s in 0.5 m/s steps per
+  1/12 s), so no change was warranted.
+- push_off_impulse: 3.0, unchanged. Wall push-off measured
+  3.01 m/s in play.
+- brake_strength: hardcoded 8.0, now an export at 8.0.
+  Brake from 1.13 m/s stopped in 0.07 m / 0.15 s.
+- auto_brake_strength: hardcoded 3.0, now an export at 3.0.
+  Auto-brake from 3.0 m/s stopped in 1.48 m / 1.00 s.
+- push_off_grace_seconds: none, now 2.0. This is the one
+  behaviour change: push-offs used to die to auto-brake
+  almost at once.
+- handrail_pull_accel 4.0, handrail_max_speed 2.5, max_speed
+  6.0, camera lean 0.04 rad: all unchanged for lack of
+  contrary playtest evidence. Rail slide capped at 2.5 m/s
+  in the empty-hands run; rotation speed and lean were left
+  alone.
+
+### Playtest (driven in the real built game)
+
+Method: `tools/playtest_m3.gd` under Xvfb with the OpenGL3
+driver, loading the real main scene and starting the game,
+then driving only simulated input: `Input.action_press` /
+`release` for thrust, brake, grab, throw, secure, push, and
+up/down, plus `apply_mouse_look` deltas for turning. No
+position teleports after the game's own spawn; every move
+between waypoints was flown through the real controller by
+a pulsed steer (face the waypoint, thrust when aligned,
+brake to stop). Five runs were made: the first two exposed
+driver bugs (concurrent steering coroutines, then a
+frame-counting timeout) and the toolbox corridor block; the
+last three runs (logs `/tmp/m3_playtest_fixed2.log`,
+`fixed3.log`, `fixed5.log`) produced the numbers below.
+Run 5 is the final driver; runs 2 and 3 contribute the
+empty-hands rail proof and the airlock entry respectively,
+as noted.
+
+- Thrust and stopping (P1/P3): forward thrust from spawn is
+  now straight (no toolbox deflection). Auto-brake stop
+  from 3.00 m/s: 1.48 m in 1.00 s. Brake key from 1.13 m/s:
+  0.07 m in 0.15 s.
+- Free drift (P2, auto-brake off): 1.20 m/s kept 1.13 m/s
+  after 2.0 s in the clear flight-deck-to-middeck lane
+  (free-drift damping only). An earlier run's drift decayed
+  to zero because the lane crossed the console corner; the
+  clean lane shows the damping is honest.
+- Push-off (P4): facing the front wall squarely, aim-ray
+  wall distance 0.35 m, Space gave velocity (0, 0.2, 3.0),
+  speed 3.01. Drift samples: 2.96 m/s at 0.5 s, 2.92 at
+  1.0 s, then 0 at 1.5 s at the middeck table (4.1 m of
+  travel). The grace itself is proven by the harness, not
+  by a mid-drift toggle in play: every in-cabin push-off
+  reaches furniture inside the 2.0 s grace, so no open
+  stretch exists in the cabin to show the toggle. EVA and
+  open-space grace behaviour is untested.
+- Handrail (P5): run 2, empty hands: rail detected, axis
+  (0, 0, -1) along the deck-left rail, slide velocities
+  converged to pure -Z and capped at 2.50 m/s, pull-in
+  cleared the console corner, slide ended at the front
+  wall. Runs 4-5: the drifting toolbox sat at the rail, so
+  the grab press snatched it mid-slide; rail mode dropped
+  (empty-hands guard) and free thrust reached 2.94 m/s
+  before the wall. That is the designed guard, not a cap
+  failure.
+- Grab, carry, throw, push (P6): grab picked the toolbox
+  (the cone can pick a neighbour instead of the nearest
+  object; the driver tracks the object actually held).
+  Carrying at 1.88 m/s, release gave the object 1.81 m/s,
+  matching the player's momentum. Re-grab and throw added
+  about 0.65 m/s along the aim. Push added about 0.55 m/s
+  along the aim. Secure and store were not observed in free
+  play: the released object drifted out of the 3 m grab
+  range before the driver's re-grab. They are covered by
+  the pre-existing harness checks `secure_mount_hold`,
+  `secure_mount_frozen`, and the storage check, which all
+  still pass.
+- Rotation (P8): turning while drifting left the velocity
+  direction unchanged: direction dot 1.000, speed preserved
+  (1.86 to 1.86 in run 5, 1.99 to 1.99 in run 2). Run 3
+  showed dot 0.626 because the drift lane grazed the
+  console corner mid-turn; that was a collision slide, not
+  rotation redirecting velocity.
+- Airlock (P9): run 3 entered the chamber (x 2.88, z 1.05,
+  y 0.15) through the right-wall opening. Run 5 approached
+  on a sloppy line (z drifted to 1.32) and grounded on the
+  frame edge, sliding without snagging; the exit and return
+  legs then completed. The opening is tight: a 0.3 m line
+  error grounds the capsule on the frame.
+- Payload bay (P10): descending with C from the middeck
+  stops at y -0.45, capsule rest height on the floor top
+  (y -1.30). The floor hatch is visual only; the bay is not
+  reachable by movement. Pre-existing world geometry, out
+  of M3 scope to redesign; recorded honestly.
+- Prompts seen on screen during play: "F: grab Toolbox" at
+  spawn, "Shift: brake to stop" while drifting, "Space:
+  push off" at the wall, "F: hold handrail — W / S to slide
+  along it" beside a rail, "G: throw | R: secure on a mount
+  | T: store at the locker" while holding, plus the radio
+  and rest prompts. The velocity readout showed "Stopped",
+  "Auto-brake on/off", and drift direction legibly in the
+  screenshots.
+- Orientation readout fix, found while viewing the playtest
+  screenshots: the middeck shot showed the player looking
+  down at the payload-bay floor while the HUD read "Pitch
+  -0". Pitch was read from the body's rotation.x, which is
+  always 0 because pitch lives on the camera. It now reads
+  the camera pitch, with a new harness check
+  (`m3_orientation_pitch`) proving the number moves when
+  the view pitches.
+
+### Evidence (all run by the M3 agent, 7 Dec 2026)
+
+- Headless import: exit 0, 0 script/parse errors
+  (`Godot_v4.7.2-stable_linux.x86_64 --headless --import`).
+- Harness: **186 passed, 0 failed** (174 before M3 + 12
+  new: `m3_tuning_bounds`, `m3_push_off_grace`,
+  `m3_auto_brake_resumes`, `m3_push_off_wall_ray`,
+  `m3_handrail_axis`, `m3_handrail_traverse`,
+  `m3_handrail_stop`, `m3_throw_adds_speed`,
+  `m3_prompt_push_off`, `m3_prompt_handrail`,
+  `m3_velocity_readout`, `m3_orientation_pitch`).
+- Screenshots: `tools/render_shots.gd` re-run under Xvfb /
+  OpenGL3, all 16 shots err=0 (8 in `verification/`, 8 in
+  `council/fixC/`), and the M3 agent viewed the movement
+  shots itself: `01_flight_deck.png` (re-rendered flight
+  deck), `m3_01_flight_deck.png`, `m3_02_handrail.png`,
+  `m3_03_held_object.png`, `m3_04_middeck.png`. The m3
+  handrail and held-object shots are dark (the playtest
+  ended those phases facing the unlit front-left corner)
+  but show the prompts and held state; `m3_05_airlock.png`
+  is from the playtest run and shows the airlock mouth,
+  and was not separately viewed. The one benign error in
+  the render log is the VM's missing ALSA audio device
+  (dummy driver fallback), also seen in earlier passes.
+- Linux export: rebuilt with the existing preset and
+  smoke-launched under Xvfb. Binary 73,519,416 bytes,
+  `orbit-zero.pck` 2,772,548 bytes (7 Dec 2026). The export
+  ran 60 seconds under Xvfb without crashing (stopped by
+  timeout; ALSA audio warnings only, dummy audio driver,
+  no GPU on the VM); it was not played through, and
+  macOS/Windows presets remain untested and unbuildable
+  here.
+
+### Remaining limits
+
+- Payload bay unreachable by movement (solid floor
+  collider, visual-only hatch). Needs a world change in a
+  later milestone, not a movement tune.
+- The 2.0 s push-off grace is harness-proven but has no
+  open in-cabin stretch to demonstrate a mid-drift toggle;
+  EVA grace behaviour is untested.
+- The airlock opening is tight enough that a 0.3 m line
+  error grounds the capsule on its frame edge. Verified
+  only by the simulated-input driver, not by hand.
+- Secure and store were not exercised in free play (see
+  above); they rest on harness checks.
+- Touch controls, gamepad, and frame-rate feel cannot be
+  verified on this VM; they are for Vatsal on his Mac, by
+  name, rather than claimed fixed here.
+- Still no walk cycle, face is a hint, torso/limbs are
+  primitive-based, and the first-person viewmodel arms are
+  still capsules (carried from the M2 record). Visuals are
+  not judged realistic; only Vatsal on his Mac with a real
+  GPU can judge the Forward+ look and frame rate.
+- GAP_AUDIT.md headline counts remain unreconciled (see
+  above); M3 did not recount them.

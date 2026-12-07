@@ -126,9 +126,27 @@ func set_docking(text: String) -> void:
 	_docking_label.visible = not text.is_empty()
 
 
-func set_velocity(v: Vector3) -> void:
+func set_velocity(v: Vector3, facing: Basis = Basis.IDENTITY, auto_brake: bool = true) -> void:
+	# M3: the raw world xyz drift components were unreadable while
+	# turning (the axes rotate with the player). Show speed, the
+	# drift direction relative to where the player is facing, and
+	# whether auto-brake will stop the drift on its own.
 	var speed: float = v.length()
-	_velocity_label.text = "Velocity: %.2f m/s  |  Drift: (%.2f, %.2f, %.2f)" % [speed, v.x, v.y, v.z]
+	var direction: String = "Stopped"
+	if speed >= 0.05:
+		var fwd: float = v.dot(-facing.z.normalized())
+		var side: float = v.dot(facing.x.normalized())
+		var up: float = v.dot(facing.y.normalized())
+		var a_fwd: float = absf(fwd)
+		var a_side: float = absf(side)
+		var a_up: float = absf(up)
+		if a_fwd >= a_side and a_fwd >= a_up:
+			direction = "drifting forward" if fwd > 0.0 else "drifting back"
+		elif a_up >= a_side:
+			direction = "drifting up" if up > 0.0 else "drifting down"
+		else:
+			direction = "drifting right" if side > 0.0 else "drifting left"
+	_velocity_label.text = "Velocity: %.2f m/s  |  %s  |  Auto-brake %s" % [speed, direction, "on" if auto_brake else "off"]
 
 
 func set_velocity_text(text: String) -> void:

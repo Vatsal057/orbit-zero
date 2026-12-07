@@ -1987,6 +1987,150 @@ func _run() -> void:
 		m2_worker_ok = worker_m2.find_child("M2DetailRoot", true, false) != null and worker_m2.find_child("M2FingerL0", true, false) != null and worker_m2.find_child("M2TankCapL", true, false) != null and bool(worker_m2.get("m2_face_hint_applied")) and w_patch != null and w_patch.text == "EVA"
 	_check("m2_eva_worker_suited", m2_worker_ok, "EVA worker lacks the M2 suit or its EVA patch")
 
+	# M3: zero-G movement feel. Tuned values stay in bounds; a
+	# push-off carries across the cabin while auto-brake is on
+	# (grace) and auto-brake resumes once the grace expires; the
+	# handrail axis follows the rail run (not always +X); holding
+	# a rail pulls along the rail and stops at it; a wall push-off
+	# fires from the aim ray; throws add forward speed; the
+	# movement prompts name the keys; the velocity readout names
+	# the drift direction relative to facing.
+	var p3: CharacterBody3D = _player
+	var thrust_v: float = float(p3.get("thrust_accel"))
+	var push_v: float = float(p3.get("push_off_impulse"))
+	var brake_v: float = float(p3.get("brake_strength"))
+	var ab_v: float = float(p3.get("auto_brake_strength"))
+	var rail_pull_v: float = float(p3.get("handrail_pull_accel"))
+	var rail_max_v: float = float(p3.get("handrail_max_speed"))
+	var grace_v: float = float(p3.get("push_off_grace_seconds"))
+	var max_spd_v: float = float(p3.get("max_speed"))
+	_check("m3_tuning_bounds", thrust_v >= 4.0 and thrust_v <= 8.0 and push_v >= 2.0 and push_v <= 4.0 and brake_v >= 6.0 and brake_v <= 10.0 and ab_v >= 2.0 and ab_v <= 4.0 and rail_pull_v >= 3.0 and rail_pull_v <= 6.0 and rail_max_v >= 1.5 and rail_max_v <= 3.5 and grace_v >= 1.0 and grace_v <= 3.0 and max_spd_v >= 4.0 and max_spd_v <= 8.0,
+		"thrust=%.1f push=%.1f brake=%.1f auto=%.1f rail_pull=%.1f rail_max=%.1f grace=%.1f max=%.1f" % [thrust_v, push_v, brake_v, ab_v, rail_pull_v, rail_max_v, grace_v, max_spd_v])
+	# Push-off grace: braced, auto-brake on, push off down a clear
+	# lane (x 0.9 clears the middeck table), speed must survive
+	# 0.5 s of "auto-brake on" almost undamped.
+	_reset_player(Vector3(0.0, 0.2, 0.0))
+	_player.rotation = Vector3(0.0, PI, 0.0)
+	_player.set("auto_brake", true)
+	_player.call("set_braced", true)
+	Input.action_press("move_up")
+	await _frames(1, true)
+	Input.action_release("move_up")
+	var grace_set: bool = float(_player.get("_push_off_grace")) > 0.0 and _player.velocity.length() > 1.0
+	await _frames(30, true)
+	var grace_carry: bool = _player.velocity.length() > 2.0
+	_check("m3_push_off_grace", grace_set and grace_carry, "grace=%s speed=%.2f vel=%s" % [str(float(_player.get("_push_off_grace"))), _player.velocity.length(), str(_player.velocity)])
+	# Auto-brake resumes once the grace is spent: same lane, grace
+	# forced to zero, a 2 m/s drift must damp to near rest.
+	_reset_player(Vector3(0.0, 0.2, 0.0))
+	_player.set("auto_brake", true)
+	_player.set("_push_off_grace", 0.0)
+	_player.velocity = Vector3(0, 0, -2.0)
+	await _frames(60, true)
+	_check("m3_auto_brake_resumes", _player.velocity.length() < 0.3, "speed=%.2f" % _player.velocity.length())
+	# Wall push-off from the aim ray: close to the front consoles,
+	# facing them, Space must send the player back (+Z).
+	_reset_player(Vector3(0.0, 0.2, -2.9))
+	_player.set("auto_brake", true)
+	await _frames(5, true)
+	Input.action_press("move_up")
+	await _frames(2, true)
+	Input.action_release("move_up")
+	_check("m3_push_off_wall_ray", _player.velocity.z > 1.0, "vel=%s wall_dist=%.2f" % [str(_player.velocity), float(_player.get("_wall_distance"))])
+	# Handrail axes: the shuttle deck-left rail runs along Z, the
+	# spawned ceiling handrail runs along X (its rail_axis meta).
+	var rail_axis_ok: bool = false
+	var spawn_axis_ok: bool = false
+	for node in get_nodes_in_group("handrail"):
+		var rail_node: Node3D = node as Node3D
+		if rail_node == null:
+			continue
+		var parent_node: Node = rail_node.get_parent()
+		if parent_node != null and String(parent_node.name) == "HandrailDeckLeft":
+			rail_axis_ok = absf((_player.call("_rail_axis", rail_node) as Vector3).dot(Vector3(0, 0, 1))) > 0.9
+		if String(rail_node.name) == "handrail":
+			spawn_axis_ok = absf((_player.call("_rail_axis", rail_node) as Vector3).dot(Vector3(1, 0, 0))) > 0.9
+	_check("m3_handrail_axis", rail_axis_ok and spawn_axis_ok, "deck_left_z=%s spawned_x=%s" % [str(rail_axis_ok), str(spawn_axis_ok)])
+	# Handrail traverse + precise stop: beside the deck-left rail,
+	# holding grab and thrusting must move the player along the
+	# rail (Z), not sideways (X), and braking must stop at it.
+	# Earlier checks leave loose objects drifting around the cabin,
+	# so park them in the far middeck corner first: a floating case
+	# in the rail lane would block the player and fake a failure.
+	for node in get_nodes_in_group("physics_object"):
+		var park_body: RigidBody3D = node as RigidBody3D
+		if park_body != null and (str(park_body.get("state")) == "loose" or str(park_body.get("state")) == "damaged"):
+			park_body.global_position = Vector3(1.2, 0.2, 2.2)
+			park_body.linear_velocity = Vector3.ZERO
+			park_body.angular_velocity = Vector3.ZERO
+	_reset_player(Vector3(-1.5, 0.6, -2.5))
+	_player.rotation = Vector3.ZERO
+	await _frames(5, true)
+	Input.action_press("grab")
+	await _frames(5, true)
+	var rail_seen: bool = _player.get("_handrail") != null
+	# 30 frames: far enough to prove rail travel, short of the front
+	# wall at the end of the rail (the capsule stops at z -3.59).
+	Input.action_press("move_forward")
+	await _frames(30, true)
+	var rail_vel: Vector3 = _player.velocity
+	var rail_moved_z: float = absf(_player.global_position.z - (-2.5))
+	Input.action_release("move_forward")
+	Input.action_release("grab")
+	var rail_along: bool = rail_seen and absf(rail_vel.z) > 0.5 and absf(rail_vel.x) < 0.35 and rail_moved_z > 0.35
+	_check("m3_handrail_traverse", rail_along, "seen=%s vel=%s moved_z=%.2f" % [str(rail_seen), str(rail_vel), rail_moved_z])
+	Input.action_press("brake")
+	await _frames(30, true)
+	Input.action_release("brake")
+	var rail_stop: bool = _player.velocity.length() < 0.15 and _player.global_position.distance_to(Vector3(-2.02, 0.6, _player.global_position.z)) < 1.0
+	_check("m3_handrail_stop", rail_stop, "speed=%.2f pos=%s" % [_player.velocity.length(), str(_player.global_position)])
+	# Throw adds camera-forward speed on top of player velocity.
+	var throw_obj: RigidBody3D = _loose_object_in_front()
+	var throw_ok: bool = false
+	if throw_obj != null and bool(_grab.call("try_grab")):
+		_player.velocity = Vector3(0, 0, -1.0)
+		Input.action_press("throw")
+		await _frames(3, true)
+		Input.action_release("throw")
+		await _frames(3, true)
+		throw_ok = throw_obj.linear_velocity.z < -2.5
+	_check("m3_throw_adds_speed", throw_ok, "obj vel=%s" % str(throw_obj.linear_velocity if throw_obj != null else Vector3.ZERO))
+	# Movement prompts: push-off named facing a close wall, the
+	# handrail named beside a rail, and the velocity readout names
+	# the drift direction relative to facing.
+	_reset_player(Vector3(0.0, 0.2, -2.9))
+	await _frames(5, true)
+	var prompt_wall: String = str(_main.call("_aim_prompt"))
+	_reset_player(Vector3(-1.5, 0.6, -2.5))
+	_player.rotation = Vector3.ZERO
+	await _frames(5, true)
+	var prompt_rail: String = str(_main.call("_aim_prompt"))
+	var hud_m3: Control = _main.get("_hud")
+	var readout_ok: bool = false
+	if hud_m3 != null:
+		hud_m3.call("set_velocity", Vector3(0, 0, -2.0), Basis.IDENTITY, true)
+		var vel_label: Label = hud_m3.get_node_or_null("BottomLeft/VelocityLabel") as Label
+		if vel_label != null:
+			readout_ok = vel_label.text.contains("drifting forward") and vel_label.text.contains("Auto-brake on")
+	_check("m3_prompt_push_off", prompt_wall.contains("push off"), "prompt='%s'" % prompt_wall)
+	_check("m3_prompt_handrail", prompt_rail.contains("handrail"), "prompt='%s'" % prompt_rail)
+	_check("m3_velocity_readout", readout_ok, "readout did not name drift direction + auto-brake")
+	# Orientation readout: pitch lives on the camera, so looking
+	# up must move the Pitch number off zero (it used to read the
+	# body's rotation.x, which is always 0).
+	_reset_player(Vector3(0.0, 0.2, 0.0))
+	_player.rotation = Vector3.ZERO
+	_player.call("apply_mouse_look", Vector2(0.0, -400.0))
+	await _frames(5, true)
+	var orient_ok: bool = false
+	var orient_text: String = ""
+	if hud_m3 != null:
+		var orient_label: Label = hud_m3.get_node_or_null("BottomLeft/OrientationLabel") as Label
+		if orient_label != null:
+			orient_text = orient_label.text
+			orient_ok = not orient_text.contains("Pitch 0 ") and not orient_text.contains("Pitch -0 ")
+	_check("m3_orientation_pitch", orient_ok, "orientation='%s'" % orient_text)
+
 	print("[HARNESS] RESULT %d passed, %d failed" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
 
