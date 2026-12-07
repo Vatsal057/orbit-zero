@@ -25,6 +25,7 @@ const SuitRigScene: PackedScene = preload("res://scenes/npc/suit_rig.tscn")
 const ArmScene: PackedScene = preload("res://scenes/robotic_arm.tscn")
 const ArtDetailScript: GDScript = preload("res://scripts/world/art_detail.gd")
 const PassageScript: GDScript = preload("res://scripts/world/station_passage.gd")
+const DynamicWorldScript: GDScript = preload("res://scripts/world/dynamic_world.gd")
 
 const SPAWN_POS: Vector3 = Vector3(0.0, 0.2, -0.5)
 const AIRLOCK_POS: Vector3 = Vector3(3.0, 0.0, 1.0)
@@ -73,6 +74,7 @@ var _transit_from: Vector3 = Vector3.ZERO
 var _transit_to: Vector3 = Vector3.ZERO
 var _external_suit: Node = null
 var _eva_worker: Node = null
+var _dynamic_world: Node = null
 var _on_station: bool = false
 var _pre_transit_pos: Vector3 = Vector3.ZERO
 var _passage: Node = null
@@ -137,6 +139,12 @@ func _ready() -> void:
 	_player.velocity = Vector3.ZERO
 	_spawn_external_suit()
 	_spawn_eva_worker()
+	# M7: traffic, maintenance activity, event world effects, and
+	# comms chatter. Built after every location is loaded, so its
+	# worksite/debris/station anchors exist when it builds.
+	_dynamic_world = DynamicWorldScript.new()
+	_dynamic_world.name = "DynamicWorld"
+	add_child(_dynamic_world)
 	_grab_system = _player.get_node_or_null("GrabSystem")
 	_ray = _player.get_node_or_null("Camera3D/InteractionRay") as RayCast3D
 	_docking = DockingScript.new()
@@ -339,6 +347,8 @@ func _connect_signals() -> void:
 	var event_director: Node = get_node_or_null("/root/EventDirector")
 	if event_director != null:
 		event_director.event_triggered.connect(_on_event_triggered)
+	if _dynamic_world != null and _dynamic_world.has_signal("comms_chatter"):
+		_dynamic_world.comms_chatter.connect(_on_comms_chatter)
 	if _grab_system != null:
 		if _grab_system.has_signal("object_grabbed"):
 			_grab_system.object_grabbed.connect(_on_object_grabbed)
@@ -430,6 +440,8 @@ func _reset_session_state() -> void:
 	_complication_pod = null
 	if _arm != null and _arm.has_method("set_arm_active"):
 		_arm.call("set_arm_active", false)
+	if _dynamic_world != null and _dynamic_world.has_method("reset_for_new_game"):
+		_dynamic_world.call("reset_for_new_game")
 	if _eva != null and bool(_eva.call("is_eva_active")):
 		_eva.call("end_eva")
 
@@ -648,6 +660,11 @@ func _apply_saved_session_state() -> bool:
 				continue
 			if npc_node.has_method("apply_session_state"):
 				npc_node.call("apply_session_state", npc_states[npc_id])
+	# M7: traffic phases, maintenance positions, and chatter
+	# pacing restore from the same session section.
+	var dw_state: Dictionary = session.get("dynamic_world", {})
+	if not dw_state.is_empty() and _dynamic_world != null and _dynamic_world.has_method("apply_session_state"):
+		_dynamic_world.call("apply_session_state", dw_state)
 	# Held + stored objects. Held is re-grabbed only if the saved
 	# object is present and loose; a held object that cannot be
 	# re-grabbed is released to loose instead of staying frozen.
@@ -1294,6 +1311,8 @@ func _update_hud_frame(delta: float) -> void:
 		comms_text = "CLEAR"
 	if _sunrise_active:
 		comms_text = "SUNRISE PASS | " + comms_text
+	if _dynamic_world != null and _dynamic_world.has_method("is_traffic_held") and bool(_dynamic_world.call("is_traffic_held")):
+		comms_text = "TRAFFIC HOLD | " + comms_text
 	_hud.call("set_comms", comms_text)
 	_prompt_timer -= delta
 	if _prompt_timer <= 0.0:
@@ -3608,6 +3627,66 @@ func _on_tether_taut(_distance: float) -> void:
 	_show_subtitle("Ship", "Tether taut. You are at full tether length.")
 
 
+func comms_chatter_allowed() -> bool:
+	# M7: chatter only while actually playing, with no dialogue,
+	# tablet, board, pause, or transfer transit open. The tutorial
+	# check lives in DynamicWorld (First Shift suppresses chatter).
+	return _mode == GameMode.PLAYING and not _transit_active
+
+
+func get_comms_context() -> Dictionary:
+	# M7: current world state for state-tied comms chatter.
+	var game_state: Node = get_node_or_null("/root/GameState")
+	var mission_manager: Node = get_node_or_null("/root/MissionManager")
+	var mission_id: String = ""
+	if mission_manager != null and mission_manager.has_method("get_current_mission_id"):
+		mission_id = String(mission_manager.call("get_current_mission_id"))
+	var fuel: float = 100.0
+	var power_issue: bool = false
+	var module_fault: bool = false
+	var travelling: bool = false
+	if game_state != null:
+		fuel = float(game_state.get("fuel"))
+		if game_state.has_method("get_flag"):
+			travelling = bool(game_state.call("get_flag", "travelling", false))
+	if _dynamic_world != null and _dynamic_world.has_method("get_active_effects"):
+		var effects: Dictionary = _dynamic_world.call("get_active_effects")
+		power_issue = bool(effects.get("power_issue", false))
+		module_fault = bool(effects.get("module_fault", false))
+	var location: String = "shuttle"
+	if _eva != null and bool(_eva.call("is_eva_active")):
+		location = "eva"
+	elif _on_station or _inside_station_deck():
+		location = "station"
+	elif _nav_target != "":
+		location = "transit"
+	var npc_radio: String = ""
+	for npc_node in get_tree().get_nodes_in_group("npc"):
+		if npc_node.has_method("is_on_radio") and bool(npc_node.call("is_on_radio")) and npc_node.has_method("get_display_name"):
+			npc_radio = String(npc_node.call("get_display_name"))
+			break
+	var traffic_hold: bool = false
+	if _dynamic_world != null and _dynamic_world.has_method("is_traffic_held"):
+		traffic_hold = bool(_dynamic_world.call("is_traffic_held"))
+	return {
+		"mission_id": mission_id,
+		"location": location,
+		"fuel": fuel,
+		"power_issue": power_issue,
+		"module_fault": module_fault,
+		"traffic_hold": traffic_hold,
+		"sunrise_active": _sunrise_active,
+		"travelling": travelling,
+		"npc_radio": npc_radio,
+	}
+
+
+func _on_comms_chatter(speaker: String, text: String) -> void:
+	# M7: a chatter line arrives as a subtitle (the message log
+	# entry is written by DynamicWorld, so the tablet re-reads it).
+	_show_subtitle(speaker, text)
+
+
 func _on_event_triggered(event_id: String, description: String) -> void:
 	# G14/U28: the event description (never the raw id) as an info
 	# subtitle, plus an audible cue for the two events that must be
@@ -3643,6 +3722,11 @@ func _on_o2_critical(level: float) -> void:
 
 func _on_module_replaced(_module_id: String) -> void:
 	_show_subtitle("Ship", "KESTREL-2 module replaced.")
+	# M7: replacing the unit clears the fault event, so the
+	# worksite fault beacon and the fast welding spark stand down.
+	var event_director: Node = get_node_or_null("/root/EventDirector")
+	if event_director != null and event_director.has_method("clear_module_fault"):
+		event_director.call("clear_module_fault")
 
 
 func is_docking_advanced() -> bool:

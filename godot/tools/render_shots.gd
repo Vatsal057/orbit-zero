@@ -280,6 +280,94 @@ func _run() -> void:
 		print("[SHOTS] %s -> %s (err=%d, %dx%d)" % [m5_name, m5_path, m5_err, m5_image.get_width(), m5_image.get_height()])
 	if passage5 != null and passage5.has_method("reset_doors"):
 		passage5.call("reset_doors")
+	# M7 shots, into ../verification/: traffic on its lane, the
+	# deck with the power issue dimming the strips, crew in
+	# changed routine positions (unstaged, natural), and the
+	# worksite with the module fault active.
+	var dw7: Node = null
+	var world7b: Node = _main.get_node_or_null("WorldManager")
+	for dw_node in get_nodes_in_group("dynamic_world"):
+		dw7 = dw_node
+		break
+	var director7: Node = root.get_node_or_null("EventDirector")
+	if dw7 != null:
+		dw7.call("set_traffic_distance_for_test", 0, 20.0)
+		await _frames(2)
+		var traffic7: Array = dw7.call("get_traffic_state")
+		if not traffic7.is_empty():
+			var craft_pos: Vector3 = traffic7[0].get("position", Vector3.ZERO)
+			_player.global_position = craft_pos + Vector3(9.0, 4.0, 9.0)
+			_player.velocity = Vector3.ZERO
+			_player.rotation = Vector3.ZERO
+			_player.look_at(craft_pos, Vector3.UP)
+			await _frames(20)
+			var img_t: Image = root.get_texture().get_image()
+			var err_t: Error = img_t.save_png(verify_dir + "/m7_01_traffic.png")
+			print("[SHOTS] m7_01_traffic.png -> %s (err=%d, %dx%d)" % [verify_dir + "/m7_01_traffic.png", err_t, img_t.get_width(), img_t.get_height()])
+	if director7 != null:
+		director7.call("trigger_event", "station_power_issue")
+		await _frames(5)
+		var st7b: Node = world7b.call("get_loaded_location", "meridian_station") if world7b != null and world7b.has_method("get_loaded_location") else null
+		var base7: Vector3 = (st7b as Node3D).global_position if st7b is Node3D else Vector3(0, 0, -400)
+		_player.global_position = base7 + Vector3(4.0, 1.0, 7.5)
+		_player.velocity = Vector3.ZERO
+		_player.rotation = Vector3.ZERO
+		_player.look_at(base7 + Vector3(4.0, 1.0, 11.2), Vector3.UP)
+		await _frames(20)
+		var img_p: Image = root.get_texture().get_image()
+		var err_p: Error = img_p.save_png(verify_dir + "/m7_02_power_dim_deck.png")
+		print("[SHOTS] m7_02_power_dim_deck.png -> %s (err=%d, %dx%d)" % [verify_dir + "/m7_02_power_dim_deck.png", err_p, img_p.get_width(), img_p.get_height()])
+	# Crew routine: unstage, advance every schedule twice, then
+	# freeze each crew member AT that step's marker for the
+	# photo (the same _photo_staged convention shot 05 uses):
+	# software-render frames run seconds long, so a live
+	# schedule would timer-advance into a later step and put
+	# Novak's secondary marker right in front of the camera
+	# before the capture. The positions shown are the real
+	# step-2 markers, not a posed row.
+	_restore_crew_to_markers()
+	for npc7 in get_nodes_in_group("npc"):
+		if npc7.has_method("advance_schedule"):
+			npc7.call("advance_schedule")
+			npc7.call("advance_schedule")
+	await _frames(40)
+	for npc7 in get_nodes_in_group("npc"):
+		if not (npc7 is Node3D):
+			continue
+		var target7: Vector3 = npc7.get("_target_position")
+		(npc7 as Node3D).global_position = target7
+		npc7.set("_photo_staged", true)
+		npc7.set("_has_target", false)
+		(npc7 as Node3D).rotation.y = 0.0
+	var st7c: Node = world7b.call("get_loaded_location", "meridian_station") if world7b != null and world7b.has_method("get_loaded_location") else null
+	var base7c: Vector3 = (st7c as Node3D).global_position if st7c is Node3D else Vector3(0, 0, -400)
+	# High hatch-end camera looking down the deck: every
+	# eye-level position inside the small deck stands within
+	# ~1 m of some crew marker, so an eye-level shot films
+	# the nearest suit's back. From just under the ceiling
+	# the camera looks over the nearest crew member's head
+	# and sees the whole routine spread.
+	_player.global_position = base7c + Vector3(4.0, 2.3, 7.8)
+	_player.velocity = Vector3.ZERO
+	_player.rotation = Vector3.ZERO
+	_player.look_at(base7c + Vector3(4.0, 0.2, 11.2), Vector3.UP)
+	await _frames(20)
+	var img_r: Image = root.get_texture().get_image()
+	var err_r: Error = img_r.save_png(verify_dir + "/m7_03_crew_routine.png")
+	print("[SHOTS] m7_03_crew_routine.png -> %s (err=%d, %dx%d)" % [verify_dir + "/m7_03_crew_routine.png", err_r, img_r.get_width(), img_r.get_height()])
+	if director7 != null:
+		director7.call("trigger_event", "failed_module")
+		await _frames(10)
+		var ws7: Node = world7b.call("get_loaded_location", "satellite_worksite") if world7b != null and world7b.has_method("get_loaded_location") else null
+		var wsbase: Vector3 = (ws7 as Node3D).global_position if ws7 is Node3D else Vector3(-160, 60, -350)
+		_player.global_position = wsbase + Vector3(3.8, 1.8, 3.2)
+		_player.velocity = Vector3.ZERO
+		_player.rotation = Vector3.ZERO
+		_player.look_at(wsbase + Vector3(1.6, 0.7, 0.55), Vector3.UP)
+		await _frames(20)
+		var img_w: Image = root.get_texture().get_image()
+		var err_w: Error = img_w.save_png(verify_dir + "/m7_04_worksite_activity.png")
+		print("[SHOTS] m7_04_worksite_activity.png -> %s (err=%d, %dx%d)" % [verify_dir + "/m7_04_worksite_activity.png", err_w, img_w.get_width(), img_w.get_height()])
 	# 07: mocap mid-pose. A standalone suit rig (no NPC schedule logic
 	# to fight the pose) playing the baked wave clip, frozen mid-gesture
 	# on the social deck, facing the camera.

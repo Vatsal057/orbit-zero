@@ -1157,3 +1157,257 @@ checked synchronously before frames run).
   save/load consistency, not hands-on input play.
   A human playthrough of save/Continue on the Mac is
   still owed before M6 is called finished by Vatsal.
+
+## M7 — Dynamic world interactions (7 Dec 2026)
+
+Scope (from the milestone brief): make the orbital
+neighbourhood feel alive within existing systems. No new
+locations, missions, or gameplay systems; deepen what
+exists. No M3 movement tuning change, no M5 passage
+behaviour change, and no M6 save/load behaviour change
+except extending the M6 session state with the new
+dynamic-world state (traffic phases, maintenance
+positions, chatter pacing), which is what the brief
+allows. No external downloads. Multiplayer and VR stay
+excluded. Fictional names only. The Bandai mocap
+attribution / CC BY-NC 4.0 record
+(`godot/tools/mocap_sources/MANIFEST.md`) is untouched,
+and no mocap file was touched.
+
+### What changed (files)
+
+- `godot/scripts/world/dynamic_world.gd` (new) — the
+  M7 system, built by `main.gd` after every location is
+  loaded. Traffic: three visual-only craft (hull, cab,
+  solar panels, engine glow, red/green nav lights,
+  blinking strobe, beacon; no collision) on three
+  closed loops between existing locations (station
+  loop, hauler run, worksite run) at 9/14/11 m/s,
+  positioned by arc length along each loop, so motion
+  is continuous with no teleport pops; a separation
+  slow-down stops a craft rather than letting it pass
+  through the player. Maintenance: a welding spark and
+  a loose panel that gently rocks at the satellite
+  worksite beside the replaceable KESTREL-2 module, a
+  salvage drone that works the three `Salvage1/2/3`
+  anchors in the debris field (4 s grapple dwell at
+  each, green beacon while Salvage Run is current,
+  parked with a steady beacon once it is complete),
+  and a service pod on a slow circular exterior path
+  around the station with a blinking beacon. Event
+  effects: the power issue darkens the new port beacon
+  and holds the service pod in place with a red
+  beacon; the module fault lights a red beacon above
+  the module and speeds the welding spark; a debris
+  warning holds all traffic for 20 s with amber
+  strobes. Comms chatter: radio lines chosen by
+  current state (power issue, module fault, traffic
+  hold, low fuel, sunrise pass, travelling, a crew
+  member on radio check, on-station calm, current
+  mission), first line at 45 s then every 75 s,
+  suppressed during First Shift and while any
+  dialogue/tablet/board UI is open, written to the
+  GameState message log (so the tablet re-reads them)
+  and shown as a subtitle by main. Session state:
+  traffic distances, pod angle, drone anchor, chatter
+  count/pacing, and traffic-hold remainder, restored
+  by `apply_session_state()`. All effect state is
+  re-read from GameState flags on a 0.5 s poll, so
+  effects follow a load, a switch reset, and a module
+  repair without a special restore path in each
+  caller.
+- `godot/scripts/missions/event_director.gd` — the
+  bridge to DynamicWorld: `station_power_issue`
+  darkens the port beacon/pod, `failed_module`
+  lights the fault beacon, `debris_warning` holds
+  traffic; new `clear_module_fault()` (called by
+  main when the unit is replaced) and
+  `get_active_effects()` (what the player can
+  currently see of the active events);
+  `restore_world_effects()` now also refreshes the
+  DynamicWorld effects on load. No event id, family,
+  cooldown, or fairness rule changed; the nine
+  events in `data/events.json` are untouched.
+- `godot/scripts/npcs/npc.gd` — schedule honesty:
+  a comment records that each NPC's two deck markers
+  alternate across the four schedule steps and the
+  secondary corner serves both the break and the
+  radio/observation steps at different times, so the
+  place named in dialogue is always the current
+  schedule entry and the glide target is always that
+  step's marker. Greetings now name the routine step
+  (break, radio check, or work place); Park names an
+  open KESTREL-2 fault and Novak wishes the player
+  well while a route is set, each only while the
+  state holds. New event-aware `react_to` lines:
+  Park answers a power issue, Novak answers a debris
+  warning, in their own words. New
+  `get_display_name()`, `get_routine_summary()`,
+  `is_on_break()` / `is_on_radio()`, and a
+  `schedule_changed` signal. No marker moved, no
+  animation state or clip changed; all six crew keep
+  their M2 accents and patches.
+- `godot/scripts/main.gd` — creates the
+  DynamicWorld, connects its `comms_chatter` signal
+  to the subtitle display, adds
+  `comms_chatter_allowed()` and
+  `get_comms_context()` for the chatter gating and
+  state, clears the module fault in
+  `_on_module_replaced()`, resets the dynamic world
+  in `_reset_session_state()`, restores its session
+  section in `_apply_saved_session_state()`, and
+  prefixes the HUD comms line with TRAFFIC HOLD
+  while traffic is held. No movement, passage, or
+  mission logic touched.
+- `godot/scripts/core/save_system.gd` — collects
+  the DynamicWorld session section in
+  `collect_session_state()`, in the same group-lookup
+  pattern as the M6 EVA/airlock state. The save
+  stays version 1; the section is optional, and a
+  save without it loads exactly as before.
+- `godot/tests/harness.gd` — 15 new M7 checks, no
+  existing check deleted or weakened (see Evidence).
+- `godot/tools/playtest_m7.gd` (new) — two-phase
+  quit/relaunch driver (`--m7-play` /
+  `--m7-verify`), modelled on the M6 driver: traffic
+  pass, NPC schedule change, event cycle, fault
+  clearing through the real module-replaced handler,
+  maintenance motion, chatter firing, and
+  save/Continue restore of traffic phases, effects,
+  and chatter pacing, with screenshots.
+- `godot/tools/render_shots.gd` — four new M7
+  shots in `verification/`: traffic on its lane,
+  the deck with the power issue active, crew in
+  changed routine positions (each crew member
+  frozen at that step's real marker for the
+  photo, the same staging convention shot 05
+  uses, from a high hatch-end camera looking
+  over the nearest crew member's head), and the
+  worksite with the module fault active (closer
+  camera on the module and worker).
+
+### Evidence (all run by the M7 agent, 7 Dec 2026)
+
+- Headless import: exit 0, 0 script/parse errors
+  (`Godot_v4.7.2-stable_linux.x86_64 --headless --import`).
+- Harness: **243 passed, 0 failed** (228 before M7
+  + 15 new: `m7_dynamic_world_present`,
+  `m7_traffic_moves_continuously`,
+  `m7_traffic_clearance`, `m7_traffic_no_teleport`,
+  `m7_event_power_visible`,
+  `m7_event_fault_visible`, `m7_event_fault_clears`,
+  `m7_event_traffic_hold`,
+  `m7_npc_schedule_transition`,
+  `m7_npc_greeting_schedule_aware`,
+  `m7_npc_react_event_aware`,
+  `m7_comms_line_state_tied`,
+  `m7_comms_suppressed_and_paced`,
+  `m7_maintenance_activity`,
+  `m7_effects_survive_save_load`). One check first
+  failed honestly and was fixed in the check, not
+  the game: the traffic-hold deceleration is a
+  real-time lerp, and headless frames carry
+  near-zero delta, so the check now drives the
+  DynamicWorld process with explicit half-second
+  steps, as the airlock/EVA timers are driven
+  elsewhere in the harness.
+- Playtest (`tools/playtest_m7.gd`, Xvfb/OpenGL3):
+  `--m7-play` RESULT failed=0 and `--m7-verify`
+  RESULT failed=0, in separate processes with a
+  real quit between them. Observed in the play log:
+  traffic moved 144–224 m over one 120-frame
+  window at 9/14/11 m/s (station_loop 3.7→147.7 m
+  along its path, hauler_run 42.8→266.8 m,
+  worksite_run 78.6→254.6 m); Reyes changed
+  schedule `work @ Social deck, command table` →
+  `break @ Social deck, break area` and glided
+  (2.6, 0, -390.8) → (5.56, 0, -392.08); power and
+  fault effects both true after the triggers, the
+  fault false after the real module-replaced
+  handler, then re-opened for the save leg; the
+  salvage drone moved (11.87, -77.94, -503.78) →
+  (-6.26, -82.96, -491.69) while the service pod
+  held its angle (0.612) throughout the power
+  issue, as designed; 16 chatter lines fired at
+  the playtest-shortened 3 s pacing (labelled test
+  setup; the shipped interval is 75 s, pinned by
+  the harness), the last a Park power line. On
+  Continue, traffic phases restored with 3.6/5.6/
+  4.4 m drift, both effects still true, and the
+  chatter count restored (16 saved, 17 read: one
+  line legitimately fired during the verify
+  frames, whose saved pacing left 1.4 s to the
+  next line). Two playtest runs were killed and
+  re-run while fixing the driver itself: the first
+  hit the MissionManager overwrite guard (the
+  mission switch now passes the documented
+  deliberate-switch flag), the second exposed a
+  wrong 120 m bound in the driver's traffic check
+  and a schedule reading taken after a second
+  timer step; neither changed game code.
+- Screenshots: `tools/render_shots.gd` re-run
+  under Xvfb/OpenGL3 three times (the first run
+  timed out during the crew glide wait, the
+  second produced a wall-filling frame from a
+  side-wall camera position and a suit's back
+  from an eye-level one; the third, with the
+  high camera and frozen step-2 positions,
+  completed). All 31 shots rendered err=0,
+  including the four M7 shots. The playtest
+  shots `m7_01_deck_routine.png`,
+  `m7_02_worksite_fault.png`, and
+  `m7_03_deck_after_load.png` also rendered
+  err=0 at 1280x720.
+- Linux export: rebuilt with the existing preset
+  (`--export-release "Linux"`) and smoke-launched
+  under Xvfb. Binary 73,519,416 bytes,
+  `orbit-zero.pck` 2,937,344 bytes (7 Dec 2026).
+  The export ran 30 seconds under Xvfb without
+  crashing (ALSA audio warnings only, dummy
+  audio driver, no GPU on the VM; 0 script
+  errors in the log), stopped by timeout; it
+  was not played through, and macOS/Windows
+  presets remain untested and unbuildable here.
+
+### Remaining limits (seen in the M7 agent's own screenshot check)
+
+- Still toy-like overall; nothing here is judged
+  realistic. The traffic craft reads as a small
+  boxy vehicle with panels and a nav light, not
+  as a finished spacecraft, and the station ring
+  beside it is still simple geometry.
+- The power-issue dim is proven by the harness
+  (both deck light strips hidden, port beacon
+  off) but is not obvious in the deck screenshot:
+  the rest of the deck lighting stays up, so the
+  deck still looks lit. The visible cue in play
+  is the subtitle, the HUD comms line, and the
+  dark exterior beacon, not a darkened deck.
+- The worksite fault beacon and welding spark are
+  small at any honest viewing distance and do not
+  read clearly in a still screenshot; their
+  presence and state changes are proven by the
+  harness and playtest logs, not by the still.
+- The first playtest deck-routine shot is badly
+  framed: the hatch-end camera stands 1 m from
+  Novak's primary marker and films a suit's back
+  filling the frame. The final render_shots
+  routine shot (high camera, crew frozen at
+  their step-2 markers) shows all six crew in
+  routine positions with readable patches, but
+  the suits are still boxy, the faces are hints,
+  and one nameplate ("Novak") renders oversized
+  in the foreground. Crew routines remain
+  glide-without-stepping (no walk cycle, carried
+  from M2).
+- Chatter lines repeat within a category (two
+  lines per category, round-robin); over a long
+  session the same Park power lines recur while
+  the power issue stays open. The 75 s pacing and
+  tutorial/UI suppression are the only
+  anti-repetition measures.
+- GAP_AUDIT.md: M7 changed no requirement status
+  and performed no recount; the open discrepancy
+  (167 status cells counted mechanically vs the
+  136-row headline) stays recorded as unresolved,
+  and neither count is quoted here as definitive.

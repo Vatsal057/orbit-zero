@@ -148,6 +148,9 @@ func collect_session_state() -> Dictionary:
 	var passage_nodes: Array = get_tree().get_nodes_in_group("station_passage")
 	if not passage_nodes.is_empty() and passage_nodes[0].has_method("get_door_states"):
 		session["passage"] = passage_nodes[0].call("get_door_states")
+	var dw_nodes: Array = get_tree().get_nodes_in_group("dynamic_world")
+	if not dw_nodes.is_empty() and dw_nodes[0].has_method("get_session_state"):
+		session["dynamic_world"] = dw_nodes[0].call("get_session_state")
 	var npc_states: Dictionary = {}
 	for npc_node in get_tree().get_nodes_in_group("npc"):
 		if npc_node.has_method("get_session_state"):

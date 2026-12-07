@@ -131,8 +131,71 @@ func restore_world_effects() -> void:
 	# but whose visual change does not survive a scene reload: the
 	# station power issue dims the deck light strips. Power-off
 	# itself persists via GameState shuttle_systems.
+	# M7: the same restore re-applies the DynamicWorld effects
+	# (port beacon / service pod for the power issue, fault beacon
+	# for the failed module), which are flag-driven and re-read by
+	# the DynamicWorld flag poll, and asks it to refresh at once
+	# instead of waiting for the next poll tick.
 	if bool(_get_flag("event_station_power_issue_active", false)):
 		_dim_station_light_strips()
+	_notify_dynamic_world("station_power_issue")
+	if bool(_get_flag("failed_module_active", false)) and not bool(_get_flag("kestrel2_unit_replaced", false)):
+		_notify_dynamic_world("failed_module")
+
+
+func _notify_dynamic_world(event_id: String) -> void:
+	# M7 bridge: DynamicWorld owns the visible side of the power,
+	# fault, and traffic-hold effects. Its flag poll is the source
+	# of truth; this call only makes the effect appear at once.
+	if not is_inside_tree():
+		return
+	for node in get_tree().get_nodes_in_group("dynamic_world"):
+		if node == null:
+			continue
+		match event_id:
+			"station_power_issue":
+				if node.has_method("set_power_issue"):
+					node.call("set_power_issue", true)
+			"failed_module":
+				if node.has_method("set_module_fault"):
+					node.call("set_module_fault", true)
+			"debris_warning":
+				if node.has_method("set_traffic_hold"):
+					node.call("set_traffic_hold", 20.0)
+
+
+func clear_module_fault() -> void:
+	# M7: the fault clears when the module is replaced (main calls
+	# this from _on_module_replaced) or when the player handles it
+	# at the worksite. The DynamicWorld fault beacon follows the
+	# flag on its next poll; refresh it at once here.
+	_set_flag("failed_module_active", false)
+	if not is_inside_tree():
+		return
+	for node in get_tree().get_nodes_in_group("dynamic_world"):
+		if node != null and node.has_method("set_module_fault"):
+			node.call("set_module_fault", false)
+
+
+func get_active_effects() -> Dictionary:
+	# M7: what the player can currently see of the active events,
+	# for the HUD, the harness, and the playtest log.
+	var effects: Dictionary = {
+		"power_issue": bool(_get_flag("event_station_power_issue_active", false)),
+		"module_fault": bool(_get_flag("failed_module_active", false)),
+		"traffic_hold": false,
+		"traffic_hold_remaining_s": 0.0,
+		"event_markers": _event_markers.size(),
+	}
+	if is_inside_tree():
+		for node in get_tree().get_nodes_in_group("dynamic_world"):
+			if node != null and node.has_method("get_active_effects"):
+				var dw: Dictionary = node.call("get_active_effects")
+				effects["power_issue"] = bool(dw.get("power_issue", effects["power_issue"]))
+				effects["module_fault"] = bool(dw.get("module_fault", effects["module_fault"]))
+				effects["traffic_hold"] = bool(dw.get("traffic_hold", false))
+				effects["traffic_hold_remaining_s"] = float(dw.get("traffic_hold_remaining_s", 0.0))
+	return effects
 
 
 func get_cooldown(id: String) -> float:
@@ -255,8 +318,10 @@ func _apply_world_effect(id: String) -> void:
 			if gs != null and gs.has_method("set_system"):
 				gs.call("set_system", "power", false)
 			_dim_station_light_strips()
+			_notify_dynamic_world("station_power_issue")
 		"debris_warning":
 			_spawn_event_marker("debris_warning", Color(0.85, 0.35, 0.2), 20.0)
+			_notify_dynamic_world("debris_warning")
 		"unusual_object":
 			_set_flag("unusual_object_active", true)
 			_spawn_event_marker("unusual_object", Color(0.4, 0.8, 0.9), 60.0)
@@ -266,6 +331,7 @@ func _apply_world_effect(id: String) -> void:
 		"failed_module":
 			_set_flag("failed_module_active", true)
 			_set_flag("unlock_replace_the_unit", true)
+			_notify_dynamic_world("failed_module")
 			# Visible at the worksite: the failed module is the next
 			# board job (unlock flag above); a radio message makes the
 			# fault itself visible wherever the player is.

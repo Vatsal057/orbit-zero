@@ -10,6 +10,7 @@
 extends CharacterBody3D
 
 signal talked_to(npc_id: String)
+signal schedule_changed(npc_id: String, state: String, place: String)
 
 const NPCS_PATH: String = "res://data/npcs.json"
 
@@ -100,6 +101,10 @@ func _setup_rig() -> void:
 		patch = String(_data.get("name", npc_id)).left(3).to_upper()
 	if _rig.has_method("set_patch"):
 		_rig.call("set_patch", patch)
+
+
+func get_display_name() -> String:
+	return String(_data.get("name", npc_id))
 
 
 func get_accent() -> Color:
@@ -243,9 +248,39 @@ func advance_schedule() -> void:
 	_schedule_index = (_schedule_index + 1) % _schedule.size()
 	_schedule_timer = 0.0
 	_apply_schedule_pose()
+	schedule_changed.emit(npc_id, get_schedule_state(), get_schedule_place())
+
+
+func get_routine_summary() -> String:
+	# M7: one plain line naming where this crew member actually is
+	# on their schedule, so dialogue never claims they are
+	# somewhere else. The schedule step and the glide target stay
+	# in step: see _apply_schedule_pose.
+	var display: String = npc_id
+	if _data.has("name"):
+		display = String(_data.get("name", npc_id))
+	return "%s is at %s (%s)." % [display, get_schedule_place(), get_schedule_state()]
+
+
+func is_on_break() -> bool:
+	return get_schedule_state() == "break"
+
+
+func is_on_radio() -> bool:
+	return get_schedule_state() == "radio"
 
 
 func _apply_schedule_pose() -> void:
+	# M7: each NPC has two deck markers and a four-step schedule.
+	# The step cycles the markers (step % 2), so the crew member
+	# alternates between their primary spot and their secondary
+	# corner; the secondary corner serves both the break step and
+	# the radio/observation step, at different times. The place
+	# named in dialogue is always the current schedule entry, and
+	# the glide target is always the marker for that step, so the
+	# place the crew member names and the place they stand in
+	# stay the same step. Nothing here moves a marker or changes
+	# the M2 animation states.
 	if not _markers.is_empty():
 		var marker: Node3D = _markers[_schedule_index % _markers.size()]
 		_target_position = marker.global_position
@@ -423,10 +458,31 @@ func talk() -> Dictionary:
 	var greeting: String = String(dialogue.get("greeting", "Hello."))
 	if trust >= job_threshold and dialogue.has("greeting_high_trust"):
 		greeting = String(dialogue.get("greeting_high_trust"))
+	var gs2: Node = _game_state()
+	# M7: the greeting names the crew member's actual routine step,
+	# so what they say about where they are matches where the
+	# player finds them. Break and radio steps say so plainly;
+	# work steps name the schedule place.
+	var routine_state: String = get_schedule_state()
+	var routine_place: String = get_schedule_place()
+	if routine_state == "break":
+		greeting += " I am on a break at %s, but I have a minute." % routine_place
+	elif routine_state == "radio":
+		greeting += " I was just on the radio check at %s." % routine_place
+	elif not routine_place.is_empty():
+		greeting += " You will find me at %s." % routine_place
+	# M7 mission-linked lines: Park names the open module fault
+	# while it is open; Novak wishes the player well while a route
+	# is set. Both stay silent once the state has passed.
+	if npc_id == "park" and gs2 != null and gs2.has_method("get_flag"):
+		if bool(gs2.call("get_flag", "failed_module_active", false)) and not bool(gs2.call("get_flag", "kestrel2_unit_replaced", false)):
+			greeting += " That KESTREL-2 unit still needs attention."
+	if npc_id == "novak" and gs2 != null and gs2.has_method("get_flag"):
+		if bool(gs2.call("get_flag", "travelling", false)):
+			greeting += " Fly safe out there."
 	# NPC favour event (G14): the favour-asking NPC raises it on next
 	# talk, in their own greeting, instead of a flag-only effect.
 	var favour_pending: bool = false
-	var gs2: Node = _game_state()
 	if gs2 != null and gs2.has_method("get_flag"):
 		favour_pending = bool(gs2.call("get_flag", "npc_favour_active", false)) and String(gs2.call("get_flag", "npc_favour_npc", "")) == npc_id
 	if favour_pending:
@@ -464,6 +520,21 @@ func react_to(kind: String) -> String:
 		play_react()
 	var dialogue: Dictionary = _data.get("dialogue", {})
 	match kind:
+		# M7 event-aware reactions: the engineer answers a power
+		# fault, the pilot answers a debris/traffic warning, in
+		# their own words, instead of a generic line.
+		"power_issue":
+			if npc_id == "park":
+				return "Power bus tripped. I will reset it when the deck clears. Keep clear of the panel."
+			return "Lights are dim on one bus. Park has the reset."
+		"debris":
+			if npc_id == "novak":
+				return "Debris warning is up. Traffic is holding and nobody is moving fast until tracking clears the lane."
+			return "Debris warning. Hold position until it passes."
+		"fault":
+			if npc_id == "park":
+				return "That KESTREL-2 module is the fault. It will not fix itself."
+			return "The worksite module is still faulted. Park is on it."
 		"restricted":
 			return "This area is off limits. Please step back."
 		"mishandling":

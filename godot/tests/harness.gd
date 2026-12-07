@@ -2718,6 +2718,187 @@ func _run() -> void:
 	gs.call("reset_to_defaults")
 	mm.call("reset_progress")
 
+	# --- M7: dynamic world interactions. ---
+	# Fresh new game so traffic, maintenance, chatter pacing, and
+	# NPC schedules start from their reset values.
+	_main.call("_start_game", true)
+	await _frames(3)
+	var m7_director: Node = root.get_node_or_null("EventDirector")
+	var m7_dw: Node = null
+	for dw_node in get_nodes_in_group("dynamic_world"):
+		m7_dw = dw_node
+		break
+	_check("m7_dynamic_world_present", m7_dw != null and int(m7_dw.call("traffic_count")) == 3, "dw=%s traffic=%s" % [str(m7_dw != null), str(int(m7_dw.call("traffic_count")) if m7_dw != null else -1)])
+	# Traffic: continuous motion, no teleport pops, clearance.
+	var m7_traffic_a: Array = m7_dw.call("get_traffic_state")
+	await _frames(60)
+	var m7_traffic_b: Array = m7_dw.call("get_traffic_state")
+	var m7_moved: bool = false
+	var m7_clear: bool = true
+	for i in range(mini(m7_traffic_a.size(), m7_traffic_b.size())):
+		var pos_a: Vector3 = m7_traffic_a[i].get("position", Vector3.ZERO)
+		var pos_b: Vector3 = m7_traffic_b[i].get("position", Vector3.ZERO)
+		if pos_a.distance_to(pos_b) > 0.2:
+			m7_moved = true
+		if pos_b.distance_to(_player.global_position) < 8.0:
+			m7_clear = false
+		if pos_b.distance_to(Vector3(0, 0, -400)) < 20.0:
+			m7_clear = false
+	_check("m7_traffic_moves_continuously", m7_moved, "a=%s b=%s" % [str(m7_traffic_a), str(m7_traffic_b)])
+	_check("m7_traffic_clearance", m7_clear, "too close to player or station")
+	var m7_max_step: float = 0.0
+	var m7_prev: Array = m7_dw.call("get_traffic_state")
+	for step_i in range(20):
+		await _frames(3)
+		var m7_now: Array = m7_dw.call("get_traffic_state")
+		for i in range(mini(m7_prev.size(), m7_now.size())):
+			m7_max_step = maxf(m7_max_step, (m7_prev[i].get("position", Vector3.ZERO) as Vector3).distance_to(m7_now[i].get("position", Vector3.ZERO)))
+		m7_prev = m7_now
+	_check("m7_traffic_no_teleport", m7_max_step < 3.0, "max step %.2f m" % m7_max_step)
+	# Event effects are visible in the world, not only flags.
+	m7_director.call("trigger_event", "station_power_issue")
+	await _frames(5)
+	var m7_power_effect: bool = bool((m7_dw.call("get_active_effects") as Dictionary).get("power_issue", false))
+	var m7_strips_dim: bool = true
+	var m7_strip_found: bool = false
+	var m7_stack: Array = [root]
+	while not m7_stack.is_empty():
+		var m7_node: Node = m7_stack.pop_back()
+		if m7_node is Node3D and (m7_node.name == "WindowStripSocial" or m7_node.name == "WindowStripCommand"):
+			m7_strip_found = true
+			if (m7_node as Node3D).visible:
+				m7_strips_dim = false
+		for m7_child in m7_node.get_children():
+			m7_stack.append(m7_child)
+	var m7_maint_power: Dictionary = m7_dw.call("get_maintenance_state")
+	_check("m7_event_power_visible", m7_power_effect and m7_strip_found and m7_strips_dim and not bool(m7_maint_power.get("port_beacon_visible", true)), "effect=%s strips_dim=%s beacon=%s" % [str(m7_power_effect), str(m7_strips_dim), str(m7_maint_power.get("port_beacon_visible", "?"))])
+	m7_director.call("trigger_event", "failed_module")
+	await _frames(40)
+	var m7_fault_effect: bool = bool((m7_dw.call("get_active_effects") as Dictionary).get("module_fault", false))
+	var m7_maint_fault: Dictionary = m7_dw.call("get_maintenance_state")
+	_check("m7_event_fault_visible", m7_fault_effect and bool(m7_maint_fault.get("fault_beacon_present", false)) and bool(m7_maint_fault.get("module_fault", false)), "fault=%s maint=%s" % [str(m7_fault_effect), str(m7_maint_fault)])
+	m7_director.call("clear_module_fault")
+	await _frames(40)
+	var m7_fault_cleared: bool = not bool((m7_dw.call("get_active_effects") as Dictionary).get("module_fault", true))
+	_check("m7_event_fault_clears", m7_fault_cleared and not bool(gs.call("get_flag", "failed_module_active", true)), "cleared=%s" % str(m7_fault_cleared))
+	m7_director.call("trigger_event", "debris_warning")
+	# Headless frames carry near-zero real delta, so the hold
+	# deceleration (a real-time lerp) is driven with explicit
+	# half-second steps here, as the airlock/EVA timers are
+	# elsewhere in this harness.
+	for _hold_step in range(4):
+		m7_dw.call("_process", 0.5)
+	var m7_hold: bool = bool((m7_dw.call("get_active_effects") as Dictionary).get("traffic_hold", false))
+	var m7_hold_speed: float = 99.0
+	for entry in m7_dw.call("get_traffic_state"):
+		m7_hold_speed = minf(m7_hold_speed, float(entry.get("speed", 99.0)))
+	m7_dw.call("set_traffic_hold", 0.0)
+	var m7_released: bool = not bool(m7_dw.call("is_traffic_held"))
+	_check("m7_event_traffic_hold", m7_hold and m7_hold_speed < 0.5 and m7_released, "hold=%s speed=%.2f released=%s" % [str(m7_hold), m7_hold_speed, str(m7_released)])
+	# NPC schedule: the step changes, the named place follows the
+	# schedule entry, and the crew member glides to that step's
+	# marker instead of standing still.
+	var m7_reyes: Node = null
+	for npc_node in get_nodes_in_group("npc"):
+		if str(npc_node.get("npc_id")) == "reyes":
+			m7_reyes = npc_node
+	var m7_sched_ok: bool = false
+	var m7_greet_ok: bool = false
+	if m7_reyes != null:
+		var m7_state_before: String = String(m7_reyes.call("get_schedule_state"))
+		m7_reyes.call("advance_schedule")
+		var m7_state_after: String = String(m7_reyes.call("get_schedule_state"))
+		var m7_place_after: String = String(m7_reyes.call("get_schedule_place"))
+		var m7_markers: Array = m7_reyes.get("_markers")
+		var m7_target: Vector3 = Vector3.ZERO
+		if not m7_markers.is_empty() and m7_markers[0] is Node3D:
+			var m7_idx: int = int(m7_reyes.get("_schedule_index")) % m7_markers.size()
+			m7_target = (m7_markers[m7_idx] as Node3D).global_position
+		await _frames(180)
+		var m7_dist: float = (m7_reyes as Node3D).global_position.distance_to(m7_target)
+		m7_sched_ok = m7_state_after != m7_state_before or not m7_place_after.is_empty()
+		m7_sched_ok = m7_sched_ok and m7_dist < 1.5
+		# Greet on the break step: the greeting names the routine.
+		for _advance in range(4):
+			if String(m7_reyes.call("get_schedule_state")) == "break":
+				break
+			m7_reyes.call("advance_schedule")
+		var m7_talk: Dictionary = m7_reyes.call("talk")
+		var m7_greeting: String = String(m7_talk.get("greeting", ""))
+		m7_greet_ok = m7_greeting.contains("break") and m7_greeting.contains(String(m7_reyes.call("get_schedule_place")))
+	_check("m7_npc_schedule_transition", m7_sched_ok, "reyes=%s" % str(m7_reyes))
+	_check("m7_npc_greeting_schedule_aware", m7_greet_ok, "greeting did not name the break routine")
+	var m7_park: Node = null
+	var m7_novak: Node = null
+	for npc_node in get_nodes_in_group("npc"):
+		if str(npc_node.get("npc_id")) == "park":
+			m7_park = npc_node
+		if str(npc_node.get("npc_id")) == "novak":
+			m7_novak = npc_node
+	var m7_park_line: String = String(m7_park.call("react_to", "power_issue")) if m7_park != null else ""
+	var m7_novak_line: String = String(m7_novak.call("react_to", "debris")) if m7_novak != null else ""
+	_check("m7_npc_react_event_aware", m7_park_line.contains("Power") and m7_novak_line.contains("Debris"), "park='%s' novak='%s'" % [m7_park_line, m7_novak_line])
+	# Comms chatter: state-tied line, suppressed in the tutorial,
+	# and rate-limited so it cannot spam.
+	var m7_suppressed: bool = bool(m7_dw.call("is_chatter_suppressed"))
+	# Clear the power state first: the power line outranks the
+	# fault line, so the fault line is only reachable with power
+	# restored (as a switch reset would do in play).
+	gs.call("set_system", "power", true)
+	m7_dw.call("_refresh_effect_states")
+	gs.call("set_flag", "failed_module_active", true)
+	m7_dw.call("_refresh_effect_states")
+	var m7_line: Dictionary = m7_dw.call("build_chatter_line")
+	var m7_line_ok: bool = String(m7_line.get("text", "")).contains("KESTREL-2") or String(m7_line.get("text", "")).contains("module")
+	gs.call("set_flag", "failed_module_active", false)
+	m7_dw.call("_refresh_effect_states")
+	var m7_msgs_before: int = (gs.get("messages") as Array).size()
+	var m7_forced: Dictionary = m7_dw.call("force_chatter_for_test", true)
+	var m7_forced_again: Dictionary = m7_dw.call("force_chatter_for_test", true)
+	var m7_msgs_after: int = (gs.get("messages") as Array).size()
+	var m7_chatter_state: Dictionary = m7_dw.call("get_chatter_state")
+	_check("m7_comms_line_state_tied", m7_line_ok, "line=%s" % str(m7_line))
+	_check("m7_comms_suppressed_and_paced", m7_suppressed and not m7_forced.is_empty() and m7_forced_again.is_empty() and m7_msgs_after == m7_msgs_before + 1 and float(m7_chatter_state.get("interval_s", 0.0)) >= 60.0, "suppressed=%s forced=%s again=%s msgs=%d->%d interval=%.1f" % [str(m7_suppressed), str(m7_forced), str(m7_forced_again), m7_msgs_before, m7_msgs_after, float(m7_chatter_state.get("interval_s", 0.0))])
+	# Maintenance activity: drone and pod move, spark exists.
+	var m7_maint_a: Dictionary = m7_dw.call("get_maintenance_state")
+	await _frames(60)
+	var m7_maint_b: Dictionary = m7_dw.call("get_maintenance_state")
+	var m7_drone_moved: bool = (m7_maint_a.get("drone_position", Vector3.ZERO) as Vector3).distance_to(m7_maint_b.get("drone_position", Vector3.ZERO)) > 0.1
+	var m7_pod_moved: bool = absf(float(m7_maint_b.get("pod_angle", 0.0)) - float(m7_maint_a.get("pod_angle", 0.0))) > 0.001
+	_check("m7_maintenance_activity", bool(m7_maint_a.get("spark_present", false)) and m7_drone_moved and m7_pod_moved, "drone=%s pod=%s spark=%s" % [str(m7_maint_a.get("drone_position", "?")), str(m7_maint_a.get("pod_angle", "?")), str(m7_maint_a.get("spark_present", false))])
+	# Effects and traffic phases survive a save + Continue.
+	# Re-assert the unresolved power issue (power off, flag set)
+	# so the Continue restore has a live effect to re-apply.
+	gs.call("set_system", "power", false)
+	m7_dw.call("_refresh_effect_states")
+	m7_dw.call("set_traffic_distance_for_test", 0, 12.5)
+	m7_dw.call("set_traffic_distance_for_test", 1, 48.0)
+	m7_dw.call("set_traffic_distance_for_test", 2, 96.0)
+	var m7_saved: bool = bool(save_system.call("save_game"))
+	var m7_file_text: String = ""
+	var m7_file: FileAccess = FileAccess.open(String(save_system.call("get_save_path")), FileAccess.READ)
+	if m7_file != null:
+		m7_file_text = m7_file.get_as_text()
+		m7_file.close()
+	var m7_parsed: Variant = JSON.parse_string(m7_file_text)
+	var m7_dw_saved: Dictionary = {}
+	if m7_parsed is Dictionary:
+		var m7_session: Dictionary = (m7_parsed as Dictionary).get("session_state", {})
+		if m7_session is Dictionary:
+			m7_dw_saved = m7_session.get("dynamic_world", {})
+	var m7_file_ok: bool = m7_saved and not m7_dw_saved.is_empty() and (m7_dw_saved.get("traffic", []) as Array).size() == 3
+	_main.call("_start_game", false)
+	var m7_traffic_restored: Array = m7_dw.call("get_traffic_state")
+	var m7_restored_ok: bool = m7_file_ok
+	for i in range(mini(3, m7_traffic_restored.size())):
+		if absf(float(m7_traffic_restored[i].get("distance", -1.0)) - [12.5, 48.0, 96.0][i]) > 0.5:
+			m7_restored_ok = false
+	var m7_power_restored: bool = bool((m7_dw.call("get_active_effects") as Dictionary).get("power_issue", false))
+	_check("m7_effects_survive_save_load", m7_restored_ok and m7_power_restored, "file_ok=%s restored=%s power=%s" % [str(m7_file_ok), str(m7_traffic_restored), str(m7_power_restored)])
+	save_system.call("delete_save")
+	gs.call("reset_to_defaults")
+	mm.call("reset_progress")
+
 	print("[HARNESS] RESULT %d passed, %d failed" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
 
